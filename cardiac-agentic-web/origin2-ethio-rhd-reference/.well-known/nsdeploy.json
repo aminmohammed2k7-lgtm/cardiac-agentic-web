@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "ethio_rhd_reference",
+      "front_man": "reference_guide",
+      "aliases": [
+        "ethio_rhd_reference",
+        "reference_guide"
+      ],
+      "url": "ethio_rhd_reference"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

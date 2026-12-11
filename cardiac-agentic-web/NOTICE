@@ -1,0 +1,23 @@
+Cardiac Agentic Web
+Copyright 2026 Cardiac Companion contributors
+
+This product includes the agentify-website browser runtime from
+cognizant-ai-labs/agentic-web (https://github.com/cognizant-ai-labs/agentic-web),
+Copyright Cognizant and contributors, licensed under the Apache License,
+Version 2.0.
+
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+The unmodified runtime is vendored at:
+
+    origin1-cardiac-companion/runtime/
+    origin2-ethio-rhd-reference/runtime/
+
+Each copy keeps runtime/LICENSE.txt (Apache-2.0). Do not edit those files.
+The build script and HOCON templates under tools/agentify-website/ are also
+taken from that project and remain under the Apache License 2.0.
+
+Noto Sans Ethiopic is included under the SIL Open Font License.
+This repository's own application code is under the MIT License (see LICENSE).

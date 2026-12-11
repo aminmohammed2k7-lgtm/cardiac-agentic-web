@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "cardiac_companion",
+      "front_man": "care_front_agent",
+      "aliases": [
+        "cardiac_companion",
+        "care_front_agent"
+      ],
+      "url": "cardiac_companion"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,91 @@
+// @ts-nocheck
+// @ts-nocheck
+import { ethiopianToGregorian, gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
+import { lookupFoods } from "./vendor/core-tools/vitk-ethiopia.mjs";
+
+export const CENTERS = [
+  {
+    id: "cce",
+    names: { en: "Cardiac Center Ethiopia", am: "የኢትዮጵያ የልብ ማዕከል", om: "Giddugala Onnee Itoophiyaa" },
+    city: { en: "Addis Ababa", am: "አዲስ አበባ", om: "Finfinnee" },
+    focus: "Pediatric and adult cardiac follow-up, including rheumatic heart disease",
+  },
+  {
+    id: "tash",
+    names: { en: "Tikur Anbessa Specialized Hospital", am: "ጥቁር አንበሳ ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Tikur Anbessa" },
+    city: { en: "Addis Ababa", am: "አዲስ አበባ", om: "Finfinnee" },
+    focus: "National teaching hospital with cardiac follow-up",
+  },
+  {
+    id: "tibebe-ghion",
+    names: { en: "Tibebe Ghion Specialized Hospital", am: "ጥበብ ግሆን ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Tibebe Ghion" },
+    city: { en: "Bahir Dar", am: "ባሕር ዳር", om: "Baahir Daar" },
+    focus: "Teaching hospital cardiac and chronic care follow-up",
+  },
+  {
+    id: "felege-hiwot",
+    names: { en: "Felege Hiwot Specialized Hospital", am: "ፈለገ ሕይወት ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Felege Hiwot" },
+    city: { en: "Bahir Dar", am: "ባሕር ዳር", om: "Baahir Daar" },
+    focus: "Regional referral hospital with medical follow-up",
+  },
+  {
+    id: "uog",
+    names: { en: "University of Gondar Hospital", am: "የጎንዳር ዩኒቨርሲቲ ሆስፒታል", om: "Hospitaala Yuunivarsiitii Gondar" },
+    city: { en: "Gondar", am: "ጎንዳር", om: "Gondar" },
+    focus: "University hospital cardiac and rheumatic follow-up",
+  },
+];
+
+export function convertCalendar(args = {}) {
+  const lang = args.lang || "en";
+  if (args.gregorian) {
+    const eth = gregorianToEthiopian(args.gregorian);
+    return { ok: true, direction: "gregorian-to-ethiopian", gregorian: args.gregorian, ethiopian: eth, label: eth.label };
+  }
+  if (args.ethiopian) {
+    const g = ethiopianToGregorian(args.ethiopian);
+    const eth = gregorianToEthiopian(g.iso);
+    return { ok: true, direction: "ethiopian-to-gregorian", gregorian: g.iso, ethiopian: { ...eth, lang }, label: eth.label };
+  }
+  return { ok: false, reason: "Pass gregorian as YYYY-MM-DD or ethiopian as '2 Tahsas 2019'." };
+}
+
+export function bpgNextDue(args = {}) {
+  if (!args.lastInjection) return { ok: false, reason: "Pass lastInjection as YYYY-MM-DD." };
+  try {
+    return { ok: true, ...nextBpgDue(args.lastInjection, args.asOf || args.lastInjection, args.intervalDays || 28) };
+  } catch (error) {
+    return { ok: false, reason: error.message };
+  }
+}
+
+export function vitaminKFoods(args = {}) {
+  const lang = ["en", "am", "om"].includes(args.lang) ? args.lang : "en";
+  return {
+    ok: true,
+    lang,
+    disclaimer: "Educational only. Keep vitamin K intake steady. This is not a dose or a diet order.",
+    foods: lookupFoods(args.query || "", lang),
+  };
+}
+
+export function listCardiacCenters(args = {}) {
+  const lang = ["en", "am", "om"].includes(args.lang) ? args.lang : "en";
+  const city = String(args.city || "").trim().toLowerCase();
+  const centers = CENTERS.filter((center) => {
+    if (!city) return true;
+    return Object.values(center.city).join(" ").toLowerCase().includes(city) || center.id.includes(city);
+  }).map((center) => ({
+    id: center.id,
+    name: center.names[lang] || center.names.en,
+    city: center.city[lang] || center.city.en,
+    focus: center.focus,
+    confirmBeforeTravel: true,
+  }));
+  return {
+    ok: true,
+    lang,
+    note: "Public directory for orientation. Confirm the clinic and the appointment with the hospital. No phone numbers are invented here.",
+    centers,
+  };
+}

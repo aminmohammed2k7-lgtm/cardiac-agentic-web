@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "networks": {
+    "cardiac_companion": {
+      "ethio_rhd_reference": "https://ethio-rhd-reference.vercel.app/ethio_rhd_reference"
+    }
+  },
+  "local_dev": {
+    "ethio_rhd_reference": "http://127.0.0.1:4174/ethio_rhd_reference",
+    "note": "Production binding is networks.cardiac_companion.ethio_rhd_reference. For two origins on one machine, serve origin2 on port 4174, copy local_dev.ethio_rhd_reference into that binding, point cardiac_companion.hocon tools and link_labels at the same URL, add http://127.0.0.1:4174 to allowed_peers, and rebuild."
+  }
+}

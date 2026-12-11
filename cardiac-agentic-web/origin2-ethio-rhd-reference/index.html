@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ethio RHD Reference</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./assistant.css">
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <p class="eyebrow">Public reference · no patient record</p>
+    <h1>Ethio RHD Reference</h1>
+    <p>Ethiopian calendar, a 28-day benzathine penicillin date, vitamin K notes on staple foods, and cardiac follow-up centers. Not a medical device.</p>
+  </header>
+  <main>
+    <section class="grid">
+      <article>
+        <h2>Calendar</h2>
+        <form id="cal-form">
+          <label>Gregorian <input name="gregorian" placeholder="2026-12-11"></label>
+          <label>Or Ethiopian <input name="ethiopian" placeholder="2 Tahsas 2019"></label>
+          <button type="submit">Convert</button>
+        </form>
+        <pre id="cal-out"></pre>
+      </article>
+      <article>
+        <h2>28-day date</h2>
+        <form id="bpg-form">
+          <label>Last injection <input name="last" placeholder="2026-11-13" required></label>
+          <button type="submit">Next due</button>
+        </form>
+        <pre id="bpg-out"></pre>
+      </article>
+      <article>
+        <h2>Vitamin K foods</h2>
+        <form id="food-form">
+          <label>Search <input name="q" placeholder="gomen"></label>
+          <label>Language
+            <select name="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
+          </label>
+          <button type="submit">Look up</button>
+        </form>
+        <pre id="food-out"></pre>
+      </article>
+    </section>
+    <article>
+      <h2>Cardiac follow-up centers</h2>
+      <pre id="centers-out"></pre>
+    </article>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Ethio RHD Reference</h2>
+      <p>Other agent sites can call this network. It shares only these public reads.</p>
+      <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

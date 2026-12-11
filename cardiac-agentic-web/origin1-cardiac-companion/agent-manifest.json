@@ -1,0 +1,80 @@
+{
+  "name": "cardiac_companion",
+  "brand": "Cardiac Companion",
+  "networks": [
+    {
+      "name": "cardiac_companion",
+      "front_man": "care_front_agent",
+      "hocon": "./cardiac_companion.network.json",
+      "description": "Private benzathine penicillin schedule, 12-month adherence, and a printable clinic card. Not a medical device.",
+      "tags": ["agentified-website", "ethiopia", "rheumatic-heart"],
+      "sample_queries": [
+        "When is my next benzathine penicillin dose due?",
+        "What is my 12-month injection adherence?",
+        "Build a clinic prep card I can print.",
+        "Log today's benzathine penicillin injection.",
+        "Which Ethiopian foods are high in vitamin K? Do not use my name."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "eu_base_url": "https://eu.api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "byok_providers": [
+      { "id": "otari", "base_url": "https://api.otari.ai/api/v1" },
+      { "id": "otari-eu", "base_url": "https://eu.api.otari.ai/api/v1" },
+      { "id": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai" },
+      { "id": "groq", "base_url": "https://api.groq.com/openai/v1" },
+      { "id": "openrouter", "base_url": "https://openrouter.ai/api/v1" }
+    ],
+    "credential_storage": "caller-browser-only"
+  },
+  "allowed_peers": ["https://ethio-rhd-reference.vercel.app"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "cardiac_companion",
+    "front_man": "care_front_agent",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1f4a3a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "cardiac_companion",
+        "front_man": "care_front_agent",
+        "aliases": ["cardiac_companion", "care_front_agent"],
+        "url": "cardiac_companion"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_schedule_state",
+      "compute_bpg_adherence",
+      "build_clinic_prep_card",
+      "log_bpg_injection"
+    ]
+  }
+}

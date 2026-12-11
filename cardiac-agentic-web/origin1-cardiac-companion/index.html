@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cardiac Companion</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./assistant.css">
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <p class="eyebrow">Private workspace · this device only</p>
+    <h1>Cardiac Companion</h1>
+    <p>Benzathine penicillin dates, 12-month adherence, and a clinic card. Not a medical device. No dose is calculated here.</p>
+  </header>
+  <main>
+    <section class="grid" aria-label="Schedule">
+      <article>
+        <h2>Next injection</h2>
+        <p class="stat" id="next-due">—</p>
+        <p id="next-due-eth"></p>
+        <p>Status <strong id="due-status">—</strong></p>
+      </article>
+      <article>
+        <h2>12-month adherence</h2>
+        <p class="stat" id="adherence-pct">—</p>
+        <p id="adherence-class"></p>
+        <p id="received-expected"></p>
+      </article>
+      <article>
+        <h2>Recent log</h2>
+        <ul id="injection-list"></ul>
+        <form id="log-form">
+          <label>Injection date <input name="date" type="date" required></label>
+          <button type="submit">Log injection</button>
+          <p id="log-note" role="status"></p>
+        </form>
+      </article>
+    </section>
+    <section>
+      <button type="button" id="print-card">Print clinic prep card</button>
+      <article id="clinic-card" hidden></article>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Cardiac Companion</h2>
+      <p>The assistant can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm a logged injection before it is saved.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

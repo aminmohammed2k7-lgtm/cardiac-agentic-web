@@ -1,0 +1,69 @@
+# Cardiac Agentic Web
+
+Two-origin **Open Agentic Web** mesh for rheumatic heart disease follow-up in Ethiopia. MVP Profile 0.3. No server code. No API key is required to run the tests or the page calculators.
+
+Not a medical device. It does not choose a warfarin dose, change a dose, or diagnose.
+
+| Origin | Directory | Production host | Role |
+| --- | --- | --- | --- |
+| 1 | `origin1-cardiac-companion/` | `https://cardiac-companion.vercel.app` | Private patient workspace |
+| 2 | `origin2-ethio-rhd-reference/` | `https://ethio-rhd-reference.vercel.app` | Public reference peer |
+
+Shared, zero-dependency modules live in `packages/core-tools/` and are copied into each origin at `vendor/core-tools/` so a Vercel project rooted on one origin still deploys.
+
+## What changed after 11 November 2026
+
+[Cardiac Companion v5.0.0](https://github.com/aminmohammed2k7-lgtm/cardiac-companion) (and the v1–v4 line before it) is an offline personal medicine record: warfarin and INR display, a penicillin countdown, Ethiopian dates, trilingual strings, and a clinic summary. It has no agent network, no peer site, and no browser model key. Doses were never calculated. That local, non-diagnostic boundary is kept.
+
+This repository is the significant update after 11 November 2026. It does not replace the Android app. It adds a federated browser mesh:
+
+- A 3-agent Neuro SAN network on origin 1: `care_front_agent` (English, Amharic, Afaan Oromo), `adherence_specialist` (local `website_*` actions), and `privacy_safety_guard` (strips personal fields and refuses dosing or diagnosis). `sly_data` downstream from the guard is an empty allow-list.
+- A public 2-agent peer, `ethio_rhd_reference`, with read-only tools: Ethiopian calendar, 28-day benzathine penicillin date, vitamin K notes on staple foods, and a directory of follow-up centers (Cardiac Center Ethiopia, Tikur Anbessa Specialized Hospital, Tibebe Ghion and Felege Hiwot in Bahir Dar, University of Gondar).
+- One-hop linking. Origin 1 whitelists only `https://ethio-rhd-reference.vercel.app`. The visitor sees a consent card before that origin is contacted. The visitor's model key stays in the caller browser (Otari `https://api.otari.ai/api/v1` and `https://eu.api.otari.ai/api/v1`, plus Gemini, Groq, and OpenRouter). A peer manifest cannot replace the router.
+- `log_bpg_injection` is a `write`. The page opens a confirmation dialog and does not change the log if the visitor declines.
+- Both origins publish `agent-manifest.json`, a resolved `.network.json`, `links.json`, `.well-known/` discovery files, `bridge/action-bridge.html`, and `vercel.json` with `Access-Control-Allow-Origin: *` on `/(.*)`.
+
+## Local preview
+
+From this folder:
+
+```bash
+npm test
+npm run check
+```
+
+Serve the two origins on different host names so a saved key cookie cannot cross them:
+
+```bash
+node tools/agentify-website/scripts/serve_site.mjs origin1-cardiac-companion --port 8080 --open-as 127.0.0.1
+node tools/agentify-website/scripts/serve_site.mjs origin2-ethio-rhd-reference --port 4174 --open-as localhost
+```
+
+`links.json` binds the production peer at `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference`. `local_dev.ethio_rhd_reference` is `http://127.0.0.1:4174/ethio_rhd_reference`. To call the local peer, copy that URL into `networks.cardiac_companion.ethio_rhd_reference`, into the HOCON `tools` and `link_labels`, and add `http://127.0.0.1:4174` to `allowed_peers`, then `npm run build:networks`.
+
+Open AI model settings on the page and paste your own key, or use Connect with Otari / OpenRouter. The key is stored in this origin's browser storage. Delete the setup when you are done, then close the tab.
+
+## Deploy on Vercel ($0, static)
+
+Create two projects from this repository.
+
+1. Origin 1: root directory `origin1-cardiac-companion`, production domain `cardiac-companion.vercel.app`.
+2. Origin 2: root directory `origin2-ethio-rhd-reference`, production domain `ethio-rhd-reference.vercel.app`.
+
+`vercel.json` in each root sets `Access-Control-Allow-Origin: *` for every path so a caller can read the manifest, network JSON, `links.json`, and the action bridge. No server function is required.
+
+## Linked site
+
+Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. The assistant is told never to put names, phone numbers, or hospital IDs in the request. The page also runs `preparePeerCall` before a peer payload is built. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
+
+## Layout
+
+```text
+packages/core-tools/          ethiopian-calendar, bpg-adherence, vitk-ethiopia, safety-pii-guard
+origin1-cardiac-companion/    private workspace, cardiac_companion.hocon, runtime/
+origin2-ethio-rhd-reference/  public peer, ethio_rhd_reference.hocon, runtime/
+tools/agentify-website/       Cognizant build_network.mjs and templates
+test/mesh.test.mjs            node --test, no API key
+```
+
+Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.network.json`, `agent-mcp.json`, `.well-known/`, or `bridge/action-bridge.html`.

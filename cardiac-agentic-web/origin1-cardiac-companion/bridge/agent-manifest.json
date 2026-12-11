@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "cardiac_companion"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

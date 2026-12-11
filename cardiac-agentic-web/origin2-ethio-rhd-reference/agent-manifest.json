@@ -1,0 +1,79 @@
+{
+  "name": "ethio_rhd_reference",
+  "brand": "Ethio RHD Reference",
+  "networks": [
+    {
+      "name": "ethio_rhd_reference",
+      "front_man": "reference_guide",
+      "hocon": "./ethio_rhd_reference.network.json",
+      "description": "Public Ethiopian calendar, 28-day penicillin dates, vitamin K food notes, and cardiac follow-up centers. Not a medical device.",
+      "tags": ["agentified-website", "ethiopia", "reference"],
+      "sample_queries": [
+        "What is 2 Tahsas 2019 in the Gregorian calendar?",
+        "If the last benzathine penicillin injection was 2026-11-13, when is the next 28-day dose due?",
+        "Which Ethiopian staple foods are high in vitamin K?",
+        "Which hospitals in Bahir Dar follow rheumatic heart disease?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "eu_base_url": "https://eu.api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "byok_providers": [
+      { "id": "otari", "base_url": "https://api.otari.ai/api/v1" },
+      { "id": "otari-eu", "base_url": "https://eu.api.otari.ai/api/v1" },
+      { "id": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai" },
+      { "id": "groq", "base_url": "https://api.groq.com/openai/v1" },
+      { "id": "openrouter", "base_url": "https://openrouter.ai/api/v1" }
+    ],
+    "credential_storage": "caller-browser-only"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "ethio_rhd_reference",
+    "front_man": "reference_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1f4a3a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "ethio_rhd_reference",
+        "front_man": "reference_guide",
+        "aliases": ["ethio_rhd_reference", "reference_guide"],
+        "url": "ethio_rhd_reference"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "convert_calendar",
+      "bpg_next_due",
+      "vitamin_k_foods",
+      "list_cardiac_centers"
+    ]
+  }
+}
