@@ -13,7 +13,7 @@ Shared, zero-dependency modules live in `packages/core-tools/` and are copied in
 
 ## What changed after 11 November 2026
 
-[Cardiac Companion v5.0.0](https://github.com/aminmohammed2k7-lgtm/cardiac-companion) (and the v1–v4 line before it) is an offline personal medicine record: warfarin and INR display, a penicillin countdown, Ethiopian dates, trilingual strings, and a clinic summary. It has no agent network, no peer site, and no browser model key. Doses were never calculated. That local, non-diagnostic boundary is kept.
+[Cardiac Companion v5.0.0](https://github.com/aminmohammed2k7-lgtm/cardiac-companion) (and the v1 to v4 line before it) is an offline personal medicine record: warfarin and INR display, a penicillin countdown, Ethiopian dates, trilingual strings, and a clinic summary. It has no agent network, no peer site, and no browser model key. Doses were never calculated. That local, non-diagnostic boundary is kept.
 
 This repository is the significant update after 11 November 2026. It does not replace the Android app. It adds a federated browser mesh:
 
