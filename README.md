@@ -6,7 +6,7 @@ Not a medical device. It does not choose a warfarin dose, change a dose, or diag
 
 | Origin | Directory | Production host | Role |
 | --- | --- | --- | --- |
-| 1 | `origin1-cardiac-companion/` | `https://cardiac-companion.vercel.app` | Private patient workspace |
+| 1 | `origin1-cardiac-companion/` | `https://cardiac-agentic-origin1.vercel.app` | Private patient workspace |
 | 2 | `origin2-ethio-rhd-reference/` | `https://ethio-rhd-reference.vercel.app` | Public reference peer |
 
 Shared, zero-dependency modules live in `packages/core-tools/` and are copied into each origin at `vendor/core-tools/` so a Vercel project rooted on one origin still deploys.
@@ -47,7 +47,7 @@ Open AI model settings on the page and paste your own key, or use Connect with O
 
 Create two projects from this repository.
 
-1. Origin 1: root directory `origin1-cardiac-companion`, production domain `cardiac-companion.vercel.app`.
+1. Origin 1: root directory `origin1-cardiac-companion`, production domain `cardiac-agentic-origin1.vercel.app`.
 2. Origin 2: root directory `origin2-ethio-rhd-reference`, production domain `ethio-rhd-reference.vercel.app`.
 
 `vercel.json` in each root sets `Access-Control-Allow-Origin: *` for every path so a caller can read the manifest, network JSON, `links.json`, and the action bridge. No server function is required.
