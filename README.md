@@ -17,8 +17,8 @@ Shared, zero-dependency modules live in `packages/core-tools/` and are copied in
 
 This repository is the significant update after 11 November 2026. It does not replace the Android app. It adds a federated browser mesh:
 
-- A 3-agent Neuro SAN network on origin 1: `care_front_agent` (English, Amharic, Afaan Oromo), `adherence_specialist` (local `website_*` actions), and `privacy_safety_guard` (strips personal fields and refuses dosing or diagnosis). `sly_data` downstream from the guard is an empty allow-list.
-- A public 2-agent peer, `ethio_rhd_reference`, with read-only tools: Ethiopian calendar, 28-day benzathine penicillin date, vitamin K notes on staple foods, and a directory of follow-up centers (Cardiac Center Ethiopia, Tikur Anbessa Specialized Hospital, Tibebe Ghion and Felege Hiwot in Bahir Dar, University of Gondar).
+- A 3-agent network on origin 1. The front agent is `care_front_agent` (English, Amharic, Afaan Oromo). `adherence_specialist` calls the local `website_*` actions. `privacy_safety_guard` is a prompt that refuses dosing or diagnosis and tells the front agent which text may go to the other site. Personal fields are removed by `preparePeerCall` in `packages/core-tools/safety-pii-guard.mjs`, a code-level scrub. That scrub and the prompt are separate. The link protocol does not enforce either one. `sly_data` downstream from the guard is an empty allow-list in the runtime, not a protocol rule.
+- A public 2-agent peer, `ethio_rhd_reference`. Its front agent is `reference_guide`. The tools are read-only: Ethiopian calendar, 28-day benzathine penicillin date, vitamin K notes on staple foods, and a directory of follow-up centers (Cardiac Center Ethiopia, Tikur Anbessa Specialized Hospital, Tibebe Ghion and Felege Hiwot in Bahir Dar, University of Gondar).
 - One-hop linking. Origin 1 whitelists only `https://ethio-rhd-reference.vercel.app`. The visitor sees a consent card before that origin is contacted. The visitor's model key stays in the caller browser (Otari `https://api.otari.ai/api/v1` and `https://eu.api.otari.ai/api/v1`, plus Gemini, Groq, and OpenRouter). A peer manifest cannot replace the router.
 - `log_bpg_injection` is a `write`. The page opens a confirmation dialog and does not change the log if the visitor declines.
 - Both origins publish `agent-manifest.json`, a resolved `.network.json`, `links.json`, `.well-known/` discovery files, `bridge/action-bridge.html`, and `vercel.json` with `Access-Control-Allow-Origin: *` on `/(.*)`.
@@ -54,7 +54,7 @@ Create two projects from this repository.
 
 ## Linked site
 
-Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. The assistant is told never to put names, phone numbers, or hospital IDs in the request. The page also runs `preparePeerCall` before a peer payload is built. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
+Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. `care_front_agent` is instructed not to put names, phone numbers, or hospital IDs in the request, and to ask `privacy_safety_guard` first. `Page.peerPreview` runs `preparePeerCall`, which strips those fields in code before it builds a payload object. The nsdeploy link protocol does not enforce that boundary. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
 
 ## Layout
 
@@ -67,3 +67,9 @@ test/mesh.test.mjs            node --test, no API key
 ```
 
 Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.network.json`, `agent-mcp.json`, `.well-known/`, or `bridge/action-bridge.html`.
+
+## License
+
+Application code in this repository is under the MIT License, copyright Amin Mohammed. See [LICENSE](LICENSE).
+
+`origin1-cardiac-companion/runtime/` and `origin2-ethio-rhd-reference/runtime/` are copied Cognizant Open Agentic Web runtime code from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web). Those copies stay unmodified and remain under the Apache License 2.0. The build script and HOCON templates in `tools/agentify-website/` come from the same project and stay under Apache 2.0. Noto Sans Ethiopic is included under the SIL Open Font License. The full notice is in [NOTICE](NOTICE).

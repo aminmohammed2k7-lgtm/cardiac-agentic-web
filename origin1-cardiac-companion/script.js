@@ -155,6 +155,8 @@ class Page {
     return { ok: true, version: this.version, ...this.getState() };
   }
 
+  // Code-level scrub used before a peer payload is built. Not a protocol rule.
+  // The care_front_agent prompt is a separate instruction to omit personal fields.
   peerPreview(request) {
     return preparePeerCall({
       request,

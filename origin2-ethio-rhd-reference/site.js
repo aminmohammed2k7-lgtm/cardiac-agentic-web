@@ -1,10 +1,3 @@
-// Mounts the assistant inside the existing page. Load it with:
-//   <script type="module" src="site.js"></script>
-// The page needs the mount markup from assistant-section.html.
-// Mounts the assistant. This public node has no irreversible page actions.
-// Use the URL index.html loads it from; on a site with several modules, the module that
-// keeps the page object. Delete the import if reviewDetails() does not need it, as in
-// live URL mode.
 /**
  * Boots the browser runtime in the page's assistant section.
  *

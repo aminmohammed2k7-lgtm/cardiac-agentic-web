@@ -1,6 +1,7 @@
 // @ts-nocheck
-// Deterministic PII scrubber and non-medical refusal. Runs before any peer call.
-// Refuses dosing and diagnosis in English, Amharic, and Afaan Oromo.
+// Code-level scrub for a peer payload. Strips names, phones, and hospital IDs,
+// and refuses dosing or diagnosis. Callers run it themselves.
+// The link protocol does not enforce this. The front-agent prompt is a separate instruction.
 // Not a clinical decision tool.
 
 const PHONE = /(?:\+251|00251)(?:[\s.-]*\d){9}\b|\b0[79]\d{8}\b/g;

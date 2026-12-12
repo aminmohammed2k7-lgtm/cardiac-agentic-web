@@ -1,5 +1,4 @@
 // @ts-nocheck
-// @ts-nocheck
 import { ethiopianToGregorian, gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { lookupFoods } from "./vendor/core-tools/vitk-ethiopia.mjs";
 

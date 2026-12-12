@@ -145,6 +145,9 @@ How to work:
             ]
         },
         {
+            # Prompt-only specialist. It does not strip fields itself.
+            # preparePeerCall in safety-pii-guard.mjs is the code-level scrub.
+            # Neither check is enforced by the link protocol.
             "name": "privacy_safety_guard",
             "allow": {
                 "to_downstream": {
@@ -152,7 +155,7 @@ How to work:
                 }
             },
             "function": {
-                "description": "Strips names, phone numbers, and hospital IDs before a cross-origin question, and refuses dosing or diagnosis.",
+                "description": "Prompt check before another site is contacted. Refuses dosing or diagnosis, and returns text with names, phone numbers, and hospital IDs left out. It does not delete fields in code.",
                 "parameters": {
                     "type": "object",
                     "properties": {
