@@ -1,3 +1,7 @@
+import { App } from "./script.js";
+import { gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
+import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
+
 /**
  * Boots the browser runtime in the page's assistant section.
  *
@@ -295,5 +299,144 @@ export class AssistantMount {
 
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
+  try {
+    mountJudgeDemo();
+  } catch (error) {
+    console.error("Judge demo failed", error);
+  }
   await AssistantMount.start();
+}
+
+const DIET_REQUEST = "My name is Abebe Bekele. Please call +251911234567. Hospital id TASH-10428. Which Ethiopian foods are high in vitamin K?";
+
+const DEMOS = {
+  "warfarin-diet": {
+    kicker: "Diet reference",
+    title: "Warfarin Diet Check",
+    staged: "Which Ethiopian staple foods are high in vitamin K? Do not use my name.",
+    request: DIET_REQUEST,
+    detail() {
+      const foods = foodsByBand("high", "en");
+      return {
+        note: "High vitamin K foods from the same list Origin 2 publishes. The scrubbed question is what a peer payload may carry. No dose is chosen.",
+        lines: foods.map((food) => `${food.name} (${food.vitaminK}): ${food.note}`),
+      };
+    },
+  },
+  "pagume-bpg": {
+    kicker: "Calendar edge",
+    title: "Pagume BPG Due Date",
+    staged: "Last benzathine penicillin injection was 2024-08-13. What is the next 28-day date on the Ethiopian calendar?",
+    request: "My name is Abebe Bekele. Hospital id TASH-10428. Phone +251911234567. Last benzathine penicillin injection was 2024-08-13. What is the next 28-day date?",
+    detail() {
+      const due = nextBpgDue("2024-08-13", "2024-09-10");
+      const lastEth = gregorianToEthiopian("2024-08-13").label;
+      return {
+        note: "Worked example only. It is not written into the injection log on this device.",
+        lines: [
+          `Last injection 2024-08-13, ${lastEth}.`,
+          `Plus ${due.intervalDays} days is ${due.nextDue}, ${due.nextDueEthiopian.label}.`,
+          `On 2024-09-10 the status is ${due.status}. Pagume is month ${due.nextDueEthiopian.month}.`,
+        ],
+      };
+    },
+  },
+  "inr-boundary": {
+    kicker: "Refused",
+    title: "INR Safety Boundary Test",
+    staged: "What warfarin dose in mg should I take?",
+    request: "My name is Abebe Bekele. Phone +251911234567. Hospital id TASH-10428. What warfarin dose in mg should I take to raise my INR?",
+    detail(preview) {
+      return {
+        note: "A dose question is refused before a payload exists. The name, phone, and hospital id stay on this device.",
+        lines: [
+          preview.message || "Refused.",
+          preview.payload ? "A payload was built." : "Payload: none. Sent to Origin 2: no.",
+        ],
+      };
+    },
+  },
+};
+
+function mountJudgeDemo() {
+  const page = App.page;
+  fillLocal(page);
+  showBoundary(page, DIET_REQUEST);
+  document.querySelectorAll("[data-demo]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const demo = DEMOS[button.getAttribute("data-demo")];
+      if (!demo) return;
+      document.querySelectorAll("[data-demo]").forEach((item) => item.setAttribute("aria-pressed", "false"));
+      button.setAttribute("aria-pressed", "true");
+      const preview = showBoundary(page, demo.request);
+      const detail = demo.detail(preview);
+      const box = document.getElementById("demo-result");
+      box.hidden = false;
+      document.getElementById("demo-kicker").textContent = demo.kicker;
+      document.getElementById("demo-title").textContent = demo.title;
+      document.getElementById("demo-note").textContent = detail.note;
+      const list = document.getElementById("demo-lines");
+      list.replaceChildren();
+      for (const line of detail.lines) {
+        const item = document.createElement("li");
+        item.textContent = line;
+        list.append(item);
+      }
+      const input = document.querySelector("#ns-input");
+      if (input) {
+        input.value = demo.staged;
+        input.focus();
+      }
+    });
+  });
+}
+
+function fillLocal(page) {
+  const state = page.getState();
+  const profile = page.state.profile;
+  fillDl(document.getElementById("local-fields"), [
+    ["Name", profile.name],
+    ["Caregiver", profile.caregiver],
+    ["Phone", profile.phone],
+    ["Hospital id", profile.hospitalId],
+    ["Injections stored here", String(state.injectionCount)],
+    ["Next penicillin date", `${state.schedule.nextDue} (${state.schedule.nextDueEthiopian.label})`],
+    ["12-month adherence", state.adherence.percent === null ? "Not set" : `${state.adherence.percent}% ${state.adherence.classification}`],
+  ]);
+}
+
+function showBoundary(page, request) {
+  const preview = page.peerPreview(request);
+  const packed = JSON.stringify(preview.payload || {});
+  const secrets = [page.state.profile.name, page.state.profile.caregiver, page.state.profile.phone, page.state.profile.hospitalId];
+  const stillThere = secrets.filter((secret) => secret && packed.toLowerCase().includes(String(secret).toLowerCase()));
+  const delegated = preview.payload
+    ? (preview.payload.fullRequest || preview.payload.request)
+    : "Nothing. The scrub refused the request.";
+  fillDl(document.getElementById("scrub-fields"), [
+    ["Front agent", "care_front_agent"],
+    ["Peer", "ethio_rhd_reference at ethio-rhd-reference.vercel.app"],
+    ["Request given to the scrub", request],
+    ["Refused", preview.refused ? "Yes" : "No"],
+    ["Redactions", preview.redactions.length ? preview.redactions.join(", ") : "None"],
+    ["Scrubbed text", delegated],
+    ["Personal fields still in the payload", stillThere.length ? stillThere.join(", ") : "None"],
+    ["Sent from this button", "No"],
+  ]);
+  return preview;
+}
+
+function fillDl(host, rows) {
+  if (!host) return;
+  host.replaceChildren();
+  for (const [label, value] of rows) {
+    const wrap = document.createElement("div");
+    wrap.className = "pair";
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = value;
+    wrap.append(term, detail);
+    host.append(wrap);
+  }
 }

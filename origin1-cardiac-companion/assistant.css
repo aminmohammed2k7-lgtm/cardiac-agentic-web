@@ -7,15 +7,15 @@
    (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
    --ns-accent also underlines the chat header. */
 #agent-app {
-  --ns-font: system-ui, sans-serif;
-  --ns-bg: #ffffff;
-  --ns-fg: #1f2328;
-  --ns-primary: #2563eb;
-  --ns-accent: #2563eb;
-  --ns-border: #d0d7de;
-  --ns-panelbg: #ffffff;
-  --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
+  --ns-font: "Iowan Old Style", Palatino, "Noto Sans Ethiopic", serif;
+  --ns-bg: #fffaf3;
+  --ns-fg: #221c16;
+  --ns-primary: #1b4336;
+  --ns-accent: #7c2f24;
+  --ns-border: #e4d5c3;
+  --ns-panelbg: #f7f1e6;
+  --ns-msgbg: #f3ecdf;
+  --ns-muted: #6f655c;
 }
 
 .assistant-panels {
@@ -60,7 +60,7 @@
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
 /* The runtime's message rule hides the partner consent card's own background, and its
    Decline label then has too little contrast. */
-#agent-app .ns-consent { background: #fffbeb; }
+#agent-app .ns-consent { background: #f8e6dc; }
 /* While a consent card waits, the status line above it already says "Contacting", though
    nothing has been sent. Hide it until the visitor answers. */
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
