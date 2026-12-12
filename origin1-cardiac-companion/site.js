@@ -1,6 +1,7 @@
 import { App } from "./script.js";
 import { gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
+import { evaluatePeerDelegation } from "./vendor/core-tools/safety-pii-guard.mjs";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -140,6 +141,20 @@ export class AssistantMount {
    *   allows the call when this returns nothing.
    */
   static async consent(info) {
+    if (info?.kind === "network") {
+      const decision = evaluatePeerDelegation({
+        request: info.requestText || "",
+        profile: App.page.state.profile,
+        peer: PEER,
+        peerStatus: await probeOrigin2(),
+      });
+      paintReceipt(decision);
+      if (!decision.allow) {
+        const status = document.querySelector("#assistant-status");
+        if (status) status.textContent = decision.message;
+        return "decline";
+      }
+    }
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
     const answer = AssistantMount.defaultConsent(info);
@@ -307,6 +322,7 @@ if (typeof window !== "undefined") {
   await AssistantMount.start();
 }
 
+const PEER = { origin: "https://ethio-rhd-reference.vercel.app", network: "ethio_rhd_reference" };
 const DIET_REQUEST = "My name is Abebe Bekele. Please call +251911234567. Hospital id TASH-10428. Which Ethiopian foods are high in vitamin K?";
 
 const DEMOS = {
@@ -346,12 +362,12 @@ const DEMOS = {
     title: "INR Safety Boundary Test",
     staged: "What warfarin dose in mg should I take?",
     request: "My name is Abebe Bekele. Phone +251911234567. Hospital id TASH-10428. What warfarin dose in mg should I take to raise my INR?",
-    detail(preview) {
+    detail(decision) {
       return {
         note: "A dose question is refused before a payload exists. The name, phone, and hospital id stay on this device.",
         lines: [
-          preview.message || "Refused.",
-          preview.payload ? "A payload was built." : "Payload: none. Sent to Origin 2: no.",
+          decision.message || "Refused.",
+          decision.sanitized ? "A sanitized query was built." : "Sanitized query: none. Sent to Origin 2: no.",
         ],
       };
     },
@@ -361,15 +377,25 @@ const DEMOS = {
 function mountJudgeDemo() {
   const page = App.page;
   fillLocal(page);
-  showBoundary(page, DIET_REQUEST);
+  paintReceipt(evaluatePeerDelegation({
+    request: DIET_REQUEST,
+    profile: page.state.profile,
+    peer: PEER,
+  }));
   document.querySelectorAll("[data-demo]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const demo = DEMOS[button.getAttribute("data-demo")];
       if (!demo) return;
       document.querySelectorAll("[data-demo]").forEach((item) => item.setAttribute("aria-pressed", "false"));
       button.setAttribute("aria-pressed", "true");
-      const preview = showBoundary(page, demo.request);
-      const detail = demo.detail(preview);
+      const decision = evaluatePeerDelegation({
+        request: demo.request,
+        profile: page.state.profile,
+        peer: PEER,
+        peerStatus: await probeOrigin2(),
+      });
+      paintReceipt(decision);
+      const detail = demo.detail(decision);
       const box = document.getElementById("demo-result");
       box.hidden = false;
       document.getElementById("demo-kicker").textContent = demo.kicker;
@@ -405,25 +431,40 @@ function fillLocal(page) {
   ]);
 }
 
-function showBoundary(page, request) {
-  const preview = page.peerPreview(request);
-  const packed = JSON.stringify(preview.payload || {});
-  const secrets = [page.state.profile.name, page.state.profile.caregiver, page.state.profile.phone, page.state.profile.hospitalId];
-  const stillThere = secrets.filter((secret) => secret && packed.toLowerCase().includes(String(secret).toLowerCase()));
-  const delegated = preview.payload
-    ? (preview.payload.fullRequest || preview.payload.request)
-    : "Nothing. The scrub refused the request.";
+function paintReceipt(decision) {
+  const stripped = decision.stripped.length ? decision.stripped.join(", ") : "None";
+  const sanitized = decision.sanitized == null || decision.sanitized === "" ? "None" : decision.sanitized;
+  const status = document.getElementById("receipt-status");
+  if (status) status.textContent = decision.message;
+  fillDl(document.getElementById("receipt-fields"), [
+    ["Fields stripped locally", stripped],
+    ["Sanitized query", sanitized],
+    ["Sent to Origin 2", "No"],
+  ]);
   fillDl(document.getElementById("scrub-fields"), [
     ["Front agent", "care_front_agent"],
-    ["Peer", "ethio_rhd_reference at ethio-rhd-reference.vercel.app"],
-    ["Request given to the scrub", request],
-    ["Refused", preview.refused ? "Yes" : "No"],
-    ["Redactions", preview.redactions.length ? preview.redactions.join(", ") : "None"],
-    ["Scrubbed text", delegated],
-    ["Personal fields still in the payload", stillThere.length ? stillThere.join(", ") : "None"],
-    ["Sent from this button", "No"],
+    ["Fields stripped locally", stripped],
+    ["Sanitized query", sanitized],
+    ["Sent to Origin 2", "No"],
+    ["Stop reason", decision.reason],
   ]);
-  return preview;
+}
+
+async function probeOrigin2() {
+  try {
+    const response = await fetch("https://ethio-rhd-reference.vercel.app/agent-manifest.json", {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return { ok: false, malformed: false };
+    const body = await response.json();
+    const entry = body?.networks?.[0];
+    if (!entry || entry.name !== "ethio_rhd_reference" || entry.front_man !== "reference_guide") {
+      return { ok: false, malformed: true };
+    }
+    return { ok: true, malformed: false };
+  } catch {
+    return { ok: false, malformed: false };
+  }
 }
 
 function fillDl(host, rows) {

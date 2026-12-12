@@ -100,6 +100,8 @@ h3 { font-size: 1.05rem; font-weight: 560; }
 .demo-row, .split { display: flex; flex-wrap: wrap; gap: 12px; }
 .split > article { flex: 1 1 280px; }
 .scrub-card { background: var(--clay); border-color: #e7cbbd; }
+.receipt { margin-top: 12px; }
+.receipt dd { white-space: pre-wrap; }
 .demo-result { margin-top: 14px; background: #f7f3ea; border-radius: 12px; padding: 14px 16px; }
 .demo-result ul { margin: 8px 0 0; padding-left: 1.1rem; }
 .demo-result li { margin: 4px 0; }

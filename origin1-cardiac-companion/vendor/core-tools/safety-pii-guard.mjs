@@ -174,3 +174,91 @@ export function preparePeerCall({ request, profile = {}, peer = {} } = {}) {
     redactions: [...new Set(scrubbed.redactions)],
   };
 }
+
+function profileSecrets(profile = {}) {
+  return [
+    profile.name,
+    profile.caregiver,
+    profile.phone,
+    profile.hospitalId,
+    ...(profile.names || []),
+    ...(profile.phones || []),
+    ...(profile.hospitalIds || []),
+  ].filter(Boolean);
+}
+
+/**
+ * Decide whether a peer call may leave this page.
+ * A clean scrub is not enough: if the original wording still holds personal
+ * fields, or the scrubbed payload still does, or Origin 2 is down, nothing is sent.
+ */
+export function evaluatePeerDelegation({ request, profile = {}, peer = {}, peerStatus = null } = {}) {
+  let preview;
+  try {
+    preview = preparePeerCall({ request, profile, peer });
+  } catch {
+    return {
+      allow: false,
+      sent: false,
+      reason: "pii-remained",
+      message: "Not sent. The scrub found personal fields still in the payload.",
+      stripped: [],
+      sanitized: null,
+    };
+  }
+  const stripped = [...new Set(preview.redactions || [])];
+  const sanitized = preview.payload ? (preview.payload.fullRequest || preview.payload.request || "") : null;
+  let result;
+  if (!preview.ok || preview.payload == null) {
+    const reason = preview.reason || "refused";
+    result = {
+      allow: false,
+      sent: false,
+      reason,
+      message: reason === "pii-remained"
+        ? "Not sent. Personal fields were still in the request after the scrub."
+        : (preview.message || "Not sent. This request was refused."),
+      stripped,
+      sanitized: null,
+    };
+  } else if (containsSecret(JSON.stringify(preview.payload), profileSecrets(profile)).length) {
+    result = {
+      allow: false,
+      sent: false,
+      reason: "unredacted-identifiers",
+      message: "Not sent. Unredacted identifiers were still in the payload.",
+      stripped,
+      sanitized: null,
+    };
+  } else if (containsSecret(String(request || ""), profileSecrets(profile)).length) {
+    result = {
+      allow: false,
+      sent: false,
+      reason: "withheld-original",
+      message: "Not sent. The original request still held personal fields. The sanitized query stayed on this page.",
+      stripped,
+      sanitized,
+    };
+  } else {
+    result = {
+      allow: true,
+      sent: false,
+      reason: "clean",
+      message: "Sanitized query is ready. This page has not transmitted it.",
+      stripped,
+      sanitized,
+    };
+  }
+  if (peerStatus && peerStatus.ok === false) {
+    const malformed = peerStatus.malformed === true;
+    const peerMessage = malformed
+      ? "Origin 2 returned a malformed manifest. Nothing was sent."
+      : "Origin 2 is unreachable. Nothing was sent.";
+    if (result.reason === "clean") {
+      return { ...result, allow: false, reason: malformed ? "peer-malformed" : "peer-unreachable", message: peerMessage };
+    }
+    return { ...result, allow: false, message: `${result.message} ${peerMessage}` };
+  }
+  return result;
+}
+

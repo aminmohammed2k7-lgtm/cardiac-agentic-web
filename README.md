@@ -68,6 +68,12 @@ test/mesh.test.mjs            node --test, no API key
 
 Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.network.json`, `agent-mcp.json`, `.well-known/`, or `bridge/action-bridge.html`.
 
+## Built for this challenge vs vendored Cognizant runtime
+
+The work written for this challenge is the two-origin cardiac mesh. That includes the agents (`care_front_agent`, `adherence_specialist`, `privacy_safety_guard` on origin 1, and `reference_guide` on origin 2), the page actions, the Ethiopian calendar, adherence and vitamin K modules, the code-level scrub in `packages/core-tools/safety-pii-guard.mjs`, and the keyless judge demo with its privacy receipt.
+
+`origin1-cardiac-companion/runtime/` and `origin2-ethio-rhd-reference/runtime/` are copied, unmodified Cognizant Open Agentic Web runtime code. `tools/agentify-website/` is the copied build tooling from the same project. Those files stay under the Apache License 2.0. See [NOTICE](NOTICE).
+
 ## License
 
 Application code in this repository is under the MIT License, copyright Amin Mohammed. See [LICENSE](LICENSE).

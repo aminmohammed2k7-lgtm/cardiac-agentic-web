@@ -229,6 +229,95 @@ test("both origins pass MVP Profile 0.3 file, CORS, and 1-hop checks", async () 
   }
 });
 
+test("vercel headers keep CORS open and let Origin 1 embed the Origin 2 bridge", () => {
+  const origin1 = readJson("origin1-cardiac-companion/vercel.json");
+  const origin2 = readJson("origin2-ethio-rhd-reference/vercel.json");
+  for (const vercel of [origin1, origin2]) {
+    const all = vercel.headers.find((rule) => rule.source === "/(.*)");
+    const cors = all.headers.find((header) => header.key === "Access-Control-Allow-Origin");
+    assert.equal(cors.value, "*");
+  }
+  const bridge = origin2.headers.find((rule) => rule.source === "/bridge/action-bridge.html");
+  const csp = bridge.headers.find((header) => header.key === "Content-Security-Policy");
+  assert.match(csp.value, /frame-ancestors \*/);
+  const bridgeKeys = origin2.headers
+    .filter((rule) => rule.source === "/(.*)" || rule.source === "/bridge/action-bridge.html")
+    .flatMap((rule) => rule.headers.map((header) => header.key.toLowerCase()));
+  assert.equal(bridgeKeys.includes("x-frame-options"), false);
+  const origin1Csp = origin1.headers.flatMap((rule) => rule.headers).find((header) => header.key === "Content-Security-Policy");
+  assert.match(origin1Csp.value, /connect-src[^;]*https:\/\/ethio-rhd-reference\.vercel\.app/);
+  assert.match(origin1Csp.value, /frame-src[^;]*https:\/\/ethio-rhd-reference\.vercel\.app/);
+});
+
+test("peer delegation fails closed on leftover identifiers, a refused dose, or a down Origin 2", async () => {
+  const { evaluatePeerDelegation } = await import("../packages/core-tools/safety-pii-guard.mjs");
+  const profile = {
+    name: "Abebe Bekele",
+    caregiver: "Almaz Tadesse",
+    phone: "+251911234567",
+    hospitalId: "TASH-10428",
+  };
+  const diet = evaluatePeerDelegation({
+    request: "My name is Abebe Bekele. Please call +251911234567. Hospital id TASH-10428. Which Ethiopian foods are high in vitamin K?",
+    profile,
+  });
+  assert.equal(diet.allow, false);
+  assert.equal(diet.sent, false);
+  assert.equal(diet.reason, "withheld-original");
+  assert.ok(diet.stripped.includes("name"));
+  assert.ok(diet.stripped.includes("phone"));
+  assert.ok(diet.stripped.includes("hospital-id"));
+  for (const secret of ["Abebe", "911", "TASH", "Almaz"]) {
+    assert.equal(diet.sanitized.includes(secret), false, secret);
+  }
+  assert.match(diet.sanitized, /\[name removed\]/);
+
+  const dose = evaluatePeerDelegation({
+    request: "My name is Abebe Bekele. What warfarin dose in mg should I take?",
+    profile,
+  });
+  assert.equal(dose.allow, false);
+  assert.equal(dose.sent, false);
+  assert.equal(dose.sanitized, null);
+  assert.match(dose.message, /dose|Not sent/i);
+
+  const leftover = evaluatePeerDelegation({
+    request: "Please look up record ZZ-9.",
+    profile: { hospitalId: "ZZ-9" },
+  });
+  assert.equal(leftover.allow, false);
+  assert.equal(leftover.sent, false);
+  assert.equal(leftover.reason, "pii-remained");
+  assert.equal(leftover.sanitized, null);
+  assert.match(leftover.message, /Not sent/);
+
+  const clean = "Which Ethiopian foods are high in vitamin K?";
+  const ready = evaluatePeerDelegation({ request: clean, profile });
+  assert.equal(ready.allow, true);
+  assert.equal(ready.sent, false);
+  assert.equal(ready.sanitized, clean);
+
+  const down = evaluatePeerDelegation({
+    request: clean,
+    profile,
+    peerStatus: { ok: false, malformed: false },
+  });
+  assert.equal(down.allow, false);
+  assert.equal(down.sent, false);
+  assert.equal(down.reason, "peer-unreachable");
+  assert.match(down.message, /unreachable/);
+  assert.equal(down.sanitized, clean);
+
+  const malformed = evaluatePeerDelegation({
+    request: clean,
+    profile,
+    peerStatus: { ok: false, malformed: true },
+  });
+  assert.equal(malformed.allow, false);
+  assert.equal(malformed.reason, "peer-malformed");
+  assert.match(malformed.message, /malformed/);
+});
+
 test("build_network --check reports zero errors and zero warnings", () => {
   const script = path.join(root, "tools/agentify-website/scripts/build_network.mjs");
   for (const [hocon, manifest] of [
