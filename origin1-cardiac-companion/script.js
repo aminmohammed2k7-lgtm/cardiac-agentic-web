@@ -175,7 +175,7 @@ class Page {
     set("next-due", view.schedule.nextDue);
     set("next-due-eth", view.schedule.nextDueEthiopian.label);
     set("due-status", view.schedule.status);
-    set("adherence-pct", view.adherence.percent === null ? "—" : `${view.adherence.percent}%`);
+    set("adherence-pct", view.adherence.percent === null ? "Not set" : `${view.adherence.percent}%`);
     set("adherence-class", view.adherence.classification);
     set("received-expected", `${view.adherence.received} / ${view.adherence.expected}`);
     const list = document.getElementById("injection-list");
