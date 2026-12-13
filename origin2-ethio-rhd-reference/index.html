@@ -3,26 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ethio RHD Reference publishes the Ethiopian calendar, a 28-day penicillin date, vitamin K notes on staple foods, and a public cardiac clinic directory. It stores no patient record.">
+  <meta name="theme-color" content="#1b4336">
+  <meta property="og:title" content="Ethio RHD Reference">
+  <meta property="og:description" content="Public Ethiopian cardiac reference: calendar, 28-day dates, vitamin K foods, and follow-up centers.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ethio-rhd-reference.vercel.app/">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <title>Ethio RHD Reference</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./assistant.css">
+  <script src="./boot-watchdog.js"></script>
   <script type="module" src="./script.js"></script>
   <script type="module" src="./site.js"></script>
 </head>
 <body class="origin origin-public">
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="mast">
-    <div class="mast-row">
+    <nav class="mast-row" aria-label="Site">
       <p class="mesh">Ethiopian cardiac follow-up</p>
       <span class="badge">Origin 2</span>
       <span class="badge badge-quiet">Public reference</span>
       <span id="mount-badge" class="badge badge-quiet" data-state="ready">Reference ready</span>
-      <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/">Open Origin 1, Cardiac Companion</a>
-    </div>
+      <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Open Origin 1, Cardiac Companion <span class="sep">opens in a new tab</span></a>
+    </nav>
     <h1>Ethio RHD Reference</h1>
     <p class="lede">This origin is the reference publisher. Origin 1 may ask it one public question after the visitor allows the call. Calendar, 28-day benzathine penicillin dates, vitamin K notes, and follow-up centers are below. The front agent is <code>reference_guide</code>. No patient record is stored. Not a medical device.</p>
     <p class="mast-action"><button type="button" id="run-reference">Run the four reference reads</button></p>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <section class="panel" aria-labelledby="cal-heading">
       <div class="section-head">
         <h2 id="cal-heading">Ethiopian calendar, including Pagume</h2>
@@ -129,8 +138,9 @@
         <article>
           <h3>28-day date</h3>
           <form id="bpg-form">
-            <label>Last injection <input name="last" placeholder="2024-08-13" required></label>
-            <button type="submit">Next due</button>
+            <label for="bpg-last">Last injection</label>
+            <input id="bpg-last" name="last" placeholder="2024-08-13" required>
+            <button type="submit" id="compute-due">Compute due date</button>
           </form>
           <div id="bpg-out" class="result"></div>
         </article>
@@ -169,7 +179,7 @@
         <div class="pair"><dt>Question this origin may receive<span class="sep">: </span></dt><dd>What is the next 28-day date after a benzathine penicillin injection?</dd></div>
         <div class="pair"><dt>Sent from this origin<span class="sep">: </span></dt><dd>No patient record is sent.</dd></div>
       </dl>
-      <p><a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/">Open Origin 1 to run a consented call</a></p>
+      <p><a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Open Origin 1 to run a consented call <span class="sep">opens in a new tab</span></a></p>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
@@ -177,6 +187,7 @@
       <p><code>reference_guide</code> answers from the tables above. Other agent sites can call this network. It shares only these public reads.</p>
       <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record.</p>
       <p id="assistant-status" role="status">The reference tables are ready. A model key is optional.</p>
+      <p id="assistant-diagnostic" role="status"></p>
       <p><button type="button" id="assistant-retry" hidden>Try the assistant again</button></p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -193,23 +204,8 @@
       <a href="./links.json">links.json</a>
       <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
       <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
-      <a href="https://cardiac-agentic-origin1.vercel.app/">Partner origin</a>
+      <a href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Partner origin <span class="sep">opens in a new tab</span></a>
     </footer>
   </main>
-  <script>
-    window.__assistantBoot = { done: false };
-    setTimeout(function () {
-      if (window.__assistantBoot.done) return;
-      var status = document.getElementById("assistant-status");
-      var retry = document.getElementById("assistant-retry");
-      var badge = document.getElementById("mount-badge");
-      if (status) status.textContent = "The assistant did not finish loading. You can still use the page directly.";
-      if (retry) retry.hidden = false;
-      if (badge) {
-        badge.textContent = "Assistant unavailable";
-        badge.dataset.state = "page-only";
-      }
-    }, 8000);
-  </script>
 </body>
 </html>

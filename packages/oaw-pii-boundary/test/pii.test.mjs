@@ -76,6 +76,20 @@ test("caregiver name never survives scrubbing", () => {
   assert.equal(JSON.stringify(structured.value).includes("Almaz"), false);
 });
 
+test("free-text email, phone, and hospital id are scrubbed without a fixture match", () => {
+  const text = "Email nurse@clinic.et about BHDR-44021 and call +44 7700 900123. Which foods are high in vitamin K?";
+  const scrubbed = scrubText(text, { knownNames: [] });
+  assert.equal(scrubbed.includes("nurse@clinic.et"), false);
+  assert.equal(scrubbed.includes("BHDR-44021"), false);
+  assert.equal(scrubbed.includes("7700"), false);
+  assert.equal(scrubbed.includes("vitamin K"), true);
+  assert.equal(scrubPii(text, { knownNames: [] }).text, scrubbed);
+  const found = findIdentifiers(text, { knownNames: [] });
+  assert.equal(found.some((item) => item.kind === "email"), true);
+  assert.equal(found.some((item) => item.kind === "hospital-id"), true);
+  assert.equal(found.some((item) => item.kind === "phone"), true);
+});
+
 test("findIdentifiers lists phones, hospital ids, and names without changing the text", () => {
   const sample = SAMPLES[0];
   const found = findIdentifiers(sample.text, sample);

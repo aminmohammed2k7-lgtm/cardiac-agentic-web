@@ -50,7 +50,9 @@ Create two projects from this repository.
 1. Origin 1: root directory `origin1-cardiac-companion`, production domain `cardiac-agentic-origin1.vercel.app`.
 2. Origin 2: root directory `origin2-ethio-rhd-reference`, production domain `ethio-rhd-reference.vercel.app`.
 
-Origin 2 sets `Access-Control-Allow-Origin: *` on every path. Origin 1 sets it on the public agent files (`agent-manifest.json`, `cardiac_companion.network.json`, `links.json`, `agent-mcp.json`), `/.well-known/`, `/runtime/`, and `/bridge/`. The private page is not a CORS API. No server function is required. Neither content security policy includes `require-trusted-types-for`. The vendored runtime ships a Trusted Types policy named `agentify-website`, but this deployment does not turn enforcement on. Adding that directive would risk blanking the chat wherever the vendored runtime writes HTML, so it stays off.
+Origin 2 sets `Access-Control-Allow-Origin: *` on every path so a calling browser can read the public reference. Origin 1 sets that header only on the public agent files (`agent-manifest.json`, `cardiac_companion.network.json`, `links.json`, `agent-mcp.json`), `/.well-known/`, `/runtime/`, and `/bridge/`. The private HTML page is not a CORS API: `vercel.json` does not send `Access-Control-Allow-Origin` on `/` or `/index.html`. If a live response on those paths still shows `*`, that header is coming from the Vercel project settings, not from this file, and it should be removed there. Both origins send `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. No server function is required. Neither content security policy includes `require-trusted-types-for`. The vendored runtime ships a Trusted Types policy named `agentify-website`, but this deployment does not turn enforcement on. Adding that directive would risk blanking the chat wherever the vendored runtime writes HTML, so it stays off.
+
+`script-src` is `'self' blob:` with no bare `https:`, no `'unsafe-inline'`, and no `'unsafe-eval'`. The page boot watchdog is `boot-watchdog.js`. `style-src` keeps `'unsafe-inline'` because the vendored chat injects a style element (`runtime/ui.js`). The coded-tool worker is served with `default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'`, which is the policy `runtime/sandbox-worker.js` requires. `connect-src` names this origin, the partner origin, and the BYOK hosts (`api.otari.ai`, `eu.api.otari.ai`, `otari.ai`, `generativelanguage.googleapis.com`, `api.groq.com`, `openrouter.ai`). `frame-src` on Origin 1 is `'self'` plus Origin 2 only.
 
 ## Linked site
 
@@ -103,7 +105,9 @@ Origin 2, public reference:
 
 ## Screenshots and walkthrough
 
-The GitHub repository returned HTTP 200 on 2026-12-13, so the source is public. Screenshots of the live pages, and a narrated walkthrough under 2 minutes, are still pending. The walkthrough has to be narrated by the entrant, with no AI voice or avatar, so it is not generated here. Do not treat a missing link as a published video. Otari is one BYOK provider in the manifest. A sentence of Otari feedback belongs with that recording, not in a placeholder.
+The GitHub repository is public. A narrated walkthrough under 2 minutes has to be recorded by the entrant, in the entrant's own voice, with no AI voice or avatar. This repository does not invent that video or an Otari account email. Otari is one BYOK provider in the manifest. A sentence of Otari feedback belongs with that recording.
+
+The patient workspace is the first view. Judge demos, the privacy inspector, and the Section 6 checks sit behind the "Judge and spec inspector" control so a clinic visit is not a spec dump.
 
 ## How the two origins connect
 
@@ -127,7 +131,17 @@ Identity stays in the page for the visitor. Website tool results and the Origin 
 
 ## Community packages
 
-`oaw-pii-boundary`, `oaw-ethiopian-calendar`, and `oaw-privacy-receipt` are MIT modules in `packages/`. They are not on the npm registry. No npm credentials are stored in this repo, so this README does not invent an npm URL. Clone the repository and import the folder.
+`oaw-pii-boundary`, `oaw-ethiopian-calendar`, and `oaw-privacy-receipt` are zero-dependency MIT modules in `packages/`. They are not on the public npm registry. No npm token is stored in this repo, so this README does not invent an npm package URL. From a clone:
+
+```bash
+npm install ./packages/oaw-pii-boundary
+npm install ./packages/oaw-ethiopian-calendar
+npm install ./packages/oaw-privacy-receipt
+```
+
+`linking.imports` stays `[]`. `tools/agentify-website/scripts/build_network.mjs` warns when that list is non-empty and tells the site to name each partner by its URL in `tools`. Origin 1 does that with `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` and `allowed_peers`.
+
+Each `byok_providers` entry has a `default_model` that matches the model the vendored settings panel fills in when that provider's key is detected: `models/gemini-3.8-flash` for Gemini, `openai/gpt-oss-120b` for Groq, `alibaba/qwen3.8-flash` for Otari, and `google/gemma-4-31b-it:free` for OpenRouter. The network `model_name` stays `alibaba/qwen3.8-flash` for a visitor who has not chosen another provider. The page also replaces that Otari id when the Provider URL is changed to Gemini, Groq, or OpenRouter and the model box is still empty or still the Otari id.
 
 ## Verify interoperability
 
@@ -154,7 +168,7 @@ curl -I https://cardiac-agentic-origin1.vercel.app/bridge/action-bridge.html
 curl -I https://ethio-rhd-reference.vercel.app/bridge/action-bridge.html
 ```
 
-Look for `access-control-allow-origin: *`. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1's bridge allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`. Origin 1's private page sends `frame-ancestors 'none'` together with `connect-src` and `frame-src` that name Origin 2.
+Look for `access-control-allow-origin: *` on the bridge pages and on the public JSON files. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1's bridge allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`. Origin 1's private page sends `frame-ancestors 'none'`. `connect-src` and `frame-src` name Origin 2 and do not end in a bare `https:` source.
 
 That script runs, in order:
 
@@ -202,6 +216,8 @@ OK: https://cardiac-agentic-origin1.vercel.app/cardiac_companion can be called f
 - Origin 2 responses included `frame-ancestors *`.
 - Origin 1 `bridge/action-bridge.html` included `frame-ancestors 'self' https://ethio-rhd-reference.vercel.app`.
 - Origin 1 `/` and `/index.html` send one `content-security-policy` that includes `connect-src` and `frame-src` for `https://ethio-rhd-reference.vercel.app` and ends with `frame-ancestors 'none'`. A route that set only `frame-ancestors` replaced the catch-all policy, so the page rule now carries the full policy.
+
+That `HEAD` log is the 2026-12-13 recording, before this repository removed the bare `https:` source, `'unsafe-inline'` on scripts, and `'unsafe-eval'`. The live hosts update only after Vercel redeploys `main`. The HTML root on Origin 1 is still not a CORS route in `vercel.json`. A project-level `Access-Control-Allow-Origin: *` in the Vercel dashboard would override that and should be deleted.
 
 ## Built for this challenge vs vendored Cognizant runtime
 

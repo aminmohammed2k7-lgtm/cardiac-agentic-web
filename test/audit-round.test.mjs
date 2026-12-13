@@ -40,7 +40,12 @@ test("Origin 1 language packs share the same keys", () => {
   const html = readFileSync(path.join(root, "origin1-cardiac-companion/index.html"), "utf8");
   assert.match(html, /name, caregiver, phone, and hospital ID/);
   assert.match(html, /Zero-key demos ready/);
-  assert.match(html, /aria-disabled="true"/);
+  assert.equal(html.includes('aria-disabled="true"'), false);
+  assert.match(html, /id="receipt-allow"[^>]*disabled/);
+  assert.match(html, /id="patient-workspace"/);
+  assert.match(html, /id="judge-inspector"/);
+  assert.match(html, /Skip to main content/);
+  assert.match(html, /rel="noopener noreferrer"/);
   assert.match(html, /packages\/oaw-pii-boundary/);
   assert.match(html, /packages\/oaw-ethiopian-calendar/);
   assert.match(html, /packages\/oaw-privacy-receipt/);
@@ -87,8 +92,11 @@ test("both origins send nosniff and do not block the Origin 2 bridge", () => {
   assert.match(all.headers.find((header) => header.key === "Content-Security-Policy").value, /frame-ancestors \*/);
   const origin1 = readJson("origin1-cardiac-companion/vercel.json");
   const pageCsp = origin1.headers.find((rule) => rule.source === "/").headers.find((header) => header.key === "Content-Security-Policy").value;
-  assert.match(pageCsp, /connect-src 'self' https:\/\/ethio-rhd-reference\.vercel\.app https:/);
-  assert.match(pageCsp, /frame-src 'self' https:\/\/ethio-rhd-reference\.vercel\.app https:/);
+  assert.match(pageCsp, /connect-src 'self' https:\/\/ethio-rhd-reference\.vercel\.app https:\/\/api\.otari\.ai/);
+  assert.match(pageCsp, /frame-src 'self' https:\/\/ethio-rhd-reference\.vercel\.app;/);
+  assert.equal(/\shttps:(?:\s|;|$)/.test(pageCsp), false);
+  assert.equal(pageCsp.includes("'unsafe-eval'"), false);
+  assert.equal(pageCsp.includes("script-src 'self' blob:"), true);
   assert.match(pageCsp, /frame-ancestors 'none'/);
   assert.equal(pageCsp.includes("require-trusted-types-for"), false);
   assert.equal(origin1.headers.filter((rule) => rule.source === "/bridge/(.*)").length, 1);

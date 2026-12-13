@@ -91,16 +91,14 @@ export class AssistantMount {
   }
 
   static failBoot(status, error) {
-    const detail = String(error?.message || "The assistant script failed.")
-      .replace(/sk-[A-Za-z0-9_-]+/g, "[key removed]")
-      .slice(0, 240);
+    const detail = redactSecrets(error?.message || "The assistant script failed.").slice(0, 240);
     if (status) status.textContent = i18nT(uiLang, "assistantFailed");
     const box = document.getElementById("assistant-diagnostic");
     if (box) box.textContent = detail;
     setMountBadge("page-only");
     const retry = document.querySelector("#assistant-retry");
     if (retry) retry.hidden = false;
-    console.error("Assistant startup failed", error);
+    console.error("Assistant startup failed");
   }
 
   /**
@@ -945,10 +943,16 @@ function mountLanguage() {
   });
 }
 
+function redactSecrets(text) {
+  return String(text || "")
+    .replace(/\b(?:sk-|gsk_|AIza|otari_|otk_)[A-Za-z0-9_-]{8,}\b/g, "[key removed]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [key removed]");
+}
+
 function setDisabled(button, disabled) {
   if (!button) return;
   button.disabled = disabled;
-  button.setAttribute("aria-disabled", disabled ? "true" : "false");
+  button.removeAttribute("aria-disabled");
 }
 
 function receiptStatus(state) {
@@ -964,10 +968,16 @@ function renderSection6(rows) {
   list.replaceChildren();
   for (const row of rows) {
     const item = document.createElement("li");
-    const markKey = row.ok === true ? "s6Pass" : row.ok === false ? "s6Fail" : "s6Pending";
-    const text = row.literal ? row.text : i18nT(uiLang, row.text);
-    const tag = i18nT(uiLang, row.tag);
-    item.textContent = `${row.n}. ${i18nT(uiLang, markKey)}. ${text} (${tag})`;
+    const markKey = row.ok === true ? "s6Pass" : row.ok === false ? "s6Fail" : row.ok === "checking" ? "s6Checking" : "s6Pending";
+    const state = row.ok === true ? "pass" : row.ok === false ? "fail" : row.ok === "checking" ? "checking" : "pending";
+    const badge = document.createElement("span");
+    badge.className = "check-badge";
+    badge.dataset.state = state;
+    badge.textContent = i18nT(uiLang, markKey);
+    const text = document.createElement("span");
+    const body = row.literal ? row.text : i18nT(uiLang, row.text);
+    text.textContent = ` ${body} (${i18nT(uiLang, row.tag)})`;
+    item.append(badge, text);
     list.append(item);
   }
 }
@@ -1012,6 +1022,15 @@ async function runSection6(options = {}) {
   const button = document.getElementById("section6-run");
   const current = () => runId === section6Run;
   setDisabled(button, true);
+  if (!live) {
+    section6Rows = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+      n,
+      ok: n <= 3 ? "checking" : null,
+      text: `s6_${n}_pending`,
+      tag: `s6_${n}_tag`,
+    }));
+    paintSection6();
+  }
   setSection6Status(live ? "s6RunningLive" : "s6RunningRead");
   const rows = [];
   const add = (n, ok, text, tag, literal = false) => rows.push({ n, ok, text, tag, literal });
@@ -1169,14 +1188,63 @@ function fillDl(host, rows) {
   }
 }
 
+function mountModes() {
+  const patient = document.getElementById("patient-workspace");
+  const judge = document.getElementById("judge-inspector");
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const showJudge = button.getAttribute("data-mode") === "judge";
+      if (patient) patient.hidden = showJudge;
+      if (judge) judge.hidden = !showJudge;
+      document.querySelectorAll("[data-mode]").forEach((item) => {
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+    });
+  });
+}
+
+const PROVIDER_MODELS = [
+  { test: /generativelanguage\.googleapis\.com/, model: "models/gemini-3.8-flash" },
+  { test: /api\.groq\.com/, model: "openai/gpt-oss-120b" },
+  { test: /openrouter\.ai/, model: "google/gemma-4-31b-it:free" },
+  { test: /eu\.api\.otari\.ai/, model: "alibaba/qwen3.8-flash" },
+  { test: /api\.otari\.ai/, model: "alibaba/qwen3.8-flash" },
+];
+
+function installByokModelSync() {
+  const root = document.getElementById("agent-app");
+  if (!root || root.dataset.byokSync === "on") return;
+  root.dataset.byokSync = "on";
+  const apply = () => {
+    const router = root.querySelector("#ns-router");
+    const model = root.querySelector("#ns-model");
+    if (!router || !model) return;
+    const match = PROVIDER_MODELS.find((item) => item.test.test(router.value || ""));
+    if (!match) return;
+    const current = model.value.trim();
+    if (!current || current === "alibaba/qwen3.8-flash" || current === "mock-1") model.value = match.model;
+  };
+  root.addEventListener("input", (event) => {
+    const id = event.target && event.target.id;
+    if (id === "ns-router" || id === "ns-key") apply();
+  });
+  root.addEventListener("click", (event) => {
+    const target = event.target;
+    if (target && target.closest && target.closest("[data-ns-provider]")) setTimeout(apply, 0);
+  });
+}
+
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
   try {
+    mountModes();
+    installByokModelSync();
     mountJudgeDemo();
   } catch (error) {
     console.error("Judge demo failed", error);
   }
   await AssistantMount.start();
+  installByokModelSync();
   runSection6({ live: false }).catch((error) => {
     const status = document.getElementById("section6-status");
     if (status) status.textContent = error?.message || "The read-only checks could not start.";

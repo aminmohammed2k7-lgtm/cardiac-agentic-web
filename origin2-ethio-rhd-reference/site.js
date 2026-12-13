@@ -79,11 +79,17 @@ export class AssistantMount {
   }
 
   static failBoot(status, error) {
-    if (status) status.textContent = "The assistant could not load. You can still use the page directly.";
+    const detail = String(error?.message || "The assistant could not load. You can still use the page directly.")
+      .replace(/\b(?:sk-|gsk_|AIza|otari_|otk_)[A-Za-z0-9_-]{8,}\b/g, "[key removed]")
+      .replace(/Bearer\s+\S+/gi, "Bearer [key removed]")
+      .slice(0, 240);
+    if (status) status.textContent = detail;
+    const box = document.getElementById("assistant-diagnostic");
+    if (box) box.textContent = detail;
     setOriginBadge("page-only");
     const retry = document.querySelector("#assistant-retry");
     if (retry) retry.hidden = false;
-    console.error("Assistant startup failed", error);
+    console.error("Assistant startup failed");
   }
 
   /**

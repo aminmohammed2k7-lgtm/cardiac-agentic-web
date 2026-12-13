@@ -4,8 +4,9 @@
 // The link protocol does not enforce this. The front-agent prompt is a separate instruction.
 // Not a clinical decision tool.
 
-const PHONE = /(?:\+251|00251)(?:[\s.-]*\d){9}\b|\b0[79]\d{8}\b/g;
-const HOSPITAL_ID = /\b(?:CCE|TASH|TGSH|FHSH|UOG|UOGH|MRN|HID|PID|HOSP)[-:\s/]?\d{3,}\b/gi;
+const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const PHONE = /(?:\+251|00251)(?:[\s.-]*\d){9}\b|\b0[79]\d{8}\b|(?:\+|00)\d{1,3}(?:[\s.-]*\d){7,14}\b/g;
+const HOSPITAL_ID = /\b(?:CCE|TASH|TGSH|FHSH|UOG|UOGH|MRN|HID|PID|HOSP)[-:\s/]?\d{2,}\b|\b[A-Z]{2,6}-\d{3,8}\b/gi;
 const LABELED_NAME = /(?:\bmy name is\s+|\bi am\s+|\bpatient(?:'s)? name is\s+|\b(?:my )?caregiver(?:'s)?(?: name)? is\s+|\bcaregiver\s*[:：]\s*|\bname\s*[:：]\s*|\bስሜ\s*|\bmaqaan\s+koo\s+)([A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*(?:\s+[A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*){0,3})/gi;
 
 const PII_KEYS = new Set([
@@ -70,6 +71,10 @@ export function refuseClinicalAdvice(text) {
 function scrubString(text, knownNames) {
   const redactions = [];
   let next = String(text);
+  next = next.replace(EMAIL, () => {
+    redactions.push("email");
+    return "[email removed]";
+  });
   next = next.replace(PHONE, () => {
     redactions.push("phone");
     return "[phone removed]";

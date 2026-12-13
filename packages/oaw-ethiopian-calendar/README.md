@@ -6,7 +6,11 @@ The same rules ship in `packages/core-tools/ethiopian-calendar.mjs` and in each 
 
 ## Install
 
-This package is not on the npm registry yet. Copy the folder, or import it from a clone:
+This package is not on the npm registry. From a clone:
+
+```bash
+npm install ./packages/oaw-ethiopian-calendar
+```
 
 ```bash
 git clone https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web.git

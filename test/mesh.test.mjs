@@ -224,6 +224,15 @@ test("both origins pass MVP Profile 0.3 file, CORS, and 1-hop checks", async () 
   assert.equal(origin1.llm_router.credential_storage, "caller-browser-only");
   const routers = origin1.llm_router.byok_providers.map((item) => item.id);
   assert.deepEqual(routers, ["otari", "otari-eu", "gemini", "groq", "openrouter"]);
+  const models = Object.fromEntries(origin1.llm_router.byok_providers.map((item) => [item.id, item.default_model]));
+  assert.equal(models.gemini, "models/gemini-3.8-flash");
+  assert.equal(models.groq, "openai/gpt-oss-120b");
+  assert.equal(models.otari, "alibaba/qwen3.8-flash");
+  assert.equal(models.openrouter, "google/gemma-4-31b-it:free");
+  assert.equal(JSON.stringify(net1).includes("numbers of people"), false);
+  assert.equal(JSON.stringify(net1).includes("booking codes"), false);
+  assert.equal(JSON.stringify(net1).includes("price or fee"), false);
+  assert.equal(JSON.stringify(net2).includes("price or fee"), false);
   assert.deepEqual(origin1.actions.agentTools, [
     "get_schedule_state",
     "compute_bpg_adherence",
@@ -304,6 +313,13 @@ test("vercel headers keep CORS on public artifacts and let Origin 1 embed the Or
   const origin1Csp = origin1.headers.flatMap((rule) => rule.headers).find((header) => header.key === "Content-Security-Policy");
   assert.match(origin1Csp.value, /connect-src[^;]*https:\/\/ethio-rhd-reference\.vercel\.app/);
   assert.match(origin1Csp.value, /frame-src[^;]*https:\/\/ethio-rhd-reference\.vercel\.app/);
+  assert.equal(/\shttps:(?:\s|;|$)/.test(origin1Csp.value), false);
+  assert.equal(origin1Csp.value.includes("'unsafe-eval'"), false);
+  assert.equal(origin1Csp.value.includes("'unsafe-inline' blob"), false);
+  const hsts = origin1.headers.find((rule) => rule.source === "/(.*)").headers.find((header) => header.key === "Strict-Transport-Security");
+  assert.match(hsts.value, /max-age=63072000/);
+  const rootAcao = root.headers.find((header) => header.key === "Access-Control-Allow-Origin");
+  assert.equal(rootAcao, undefined);
 });
 
 test("peer delegation fails closed on leftover identifiers, a refused dose, or a down Origin 2", async () => {

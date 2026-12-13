@@ -2,11 +2,12 @@
 // Consent, the allow-list, hop depth, and a clean manifest are checked
 // before any later use of the body. This file does not send a model key.
 
-const KEY_SHAPE = /\b(?:sk-[A-Za-z0-9]{8,}|AIza[0-9A-Za-z\-_]{16,}|gsk_[A-Za-z0-9]{8,})\b/g;
+const KEY_SHAPE = /\b(?:sk-|gsk_|AIza|otari_|otk_)[A-Za-z0-9_-]{8,}\b/g;
 
 export function stripKeys(text, apiKey = "") {
   let next = String(text ?? "");
   if (apiKey) next = next.split(apiKey).join("[key removed]");
+  next = next.replace(/Bearer\s+\S+/gi, "Bearer [key removed]");
   return next.replace(KEY_SHAPE, "[key removed]");
 }
 

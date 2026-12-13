@@ -1,6 +1,15 @@
 @font-face {
   font-family: "Noto Sans Ethiopic";
-  src: url("./fonts/NotoSansEthiopic.ttf") format("truetype");
+  src: url("./fonts/NotoSansEthiopic-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  src: url("./fonts/NotoSansEthiopic-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
   font-display: swap;
 }
 :root {
@@ -9,6 +18,7 @@
   --paper: #f3ecdf;
   --card: #fffaf3;
   --line: #e4d5c3;
+  --border-control: #7a6d5e;
   --forest: #1b4336;
   --terracotta: #8c3b2a;
   --clay: #f6e4d8;
@@ -57,14 +67,14 @@ button, [role="button"] { cursor: pointer; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.badge-quiet { border-color: var(--line); color: var(--muted); }
+.badge-quiet { border-color: var(--border-control); color: var(--muted); }
 .lang-switch { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .lang-switch button {
   background: transparent;
   color: var(--forest);
-  border: 1px solid var(--forest);
-  min-height: 36px;
-  padding: 0 10px;
+  border: 1px solid var(--border-control);
+  min-height: 44px;
+  padding: 0 12px;
 }
 .lang-switch button[aria-pressed="true"] { background: var(--forest); color: #f7f4ee; }
 #mount-badge[data-state="ready"] { color: var(--forest); border-color: var(--forest); }
@@ -97,7 +107,7 @@ h1 {
 main { display: grid; gap: 16px; padding-bottom: 48px; }
 .panel, article {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: 16px;
   padding: 18px 20px;
 }
@@ -117,7 +127,7 @@ h3 { font-size: 1.05rem; font-weight: 560; }
 }
 .demo-row, .split { display: flex; flex-wrap: wrap; gap: 12px; }
 .split > article { flex: 1 1 280px; }
-.scrub-card { background: var(--clay); border-color: #e7cbbd; }
+.scrub-card { background: var(--clay); border-color: #8c523c; }
 .demo-list { display: grid; gap: 12px; }
 .demo-item {
   display: grid;
@@ -140,7 +150,7 @@ button.demo-primary {
 .receipt.is-idle .receipt-actions button {
   background: transparent;
   color: var(--muted);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
 }
 .receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #log-caption, #adherence-flags { color: var(--muted); font-family: var(--sans); font-size: 0.92rem; }
@@ -150,7 +160,7 @@ button.demo-primary {
 .button-quiet {
   background: transparent;
   color: var(--forest);
-  border: 1px solid var(--forest);
+  border: 1px solid var(--border-control);
 }
 .sep {
   position: absolute;
@@ -183,7 +193,7 @@ dt {
 dd { margin: 0; overflow-wrap: anywhere; }
 .am, [lang="am"] { font-family: "Noto Sans Ethiopic", serif; }
 button, input { font: inherit; }
-input { min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: #fff; color: var(--ink); }
+input { min-height: 44px; width: 100%; border: 1px solid var(--border-control); border-radius: 10px; padding: 0 10px; background: #fff; color: var(--ink); }
 button {
   background: var(--forest);
   color: #f7f4ee;
@@ -211,7 +221,17 @@ button:disabled, .button-quiet:disabled { cursor: not-allowed; opacity: 0.55; fi
 label { display: grid; gap: 6px; margin: 8px 0; font-family: var(--sans); font-size: 0.92rem; }
 #log-note, .assistant-note { min-height: 1.2em; color: var(--muted); }
 #injection-list { margin: 8px 0; padding-left: 1.1rem; }
-dialog.confirm-log { border: 1px solid var(--line); border-radius: 16px; padding: 20px; max-width: 420px; background: var(--card); color: var(--ink); }
+dialog.confirm-log {
+  border: 1px solid var(--border-control);
+  border-radius: 16px;
+  padding: 20px;
+  width: min(420px, calc(100% - 24px));
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--card);
+  color: var(--ink);
+}
 dialog.confirm-log::backdrop { background: rgba(34, 28, 22, 0.35); }
 #clinic-card { margin-top: 12px; }
 #clinic-card[hidden] { display: none; }
@@ -225,5 +245,49 @@ dialog.confirm-log::backdrop { background: rgba(34, 28, 22, 0.35); }
   .mast, main, .site-foot, .spec-foot { width: min(1120px, calc(100% - 16px)); }
   .demo-list button, .log-actions button, .receipt-actions button, #log-form button { width: 100%; }
   .stat { font-size: 1.45rem; }
-  .lang-switch button { min-height: 44px; }
+}
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 5;
+  transform: translateY(-160%);
+  background: var(--forest);
+  color: #f7f4ee;
+  padding: 10px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.skip-link:focus { transform: none; }
+.mode-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.mode-switch button[aria-pressed="false"] {
+  background: transparent;
+  color: var(--forest);
+  border: 1px solid var(--border-control);
+}
+.check-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-control);
+  background: #fff;
+  color: var(--muted);
+}
+.check-badge[data-state="pass"] { background: var(--forest); color: #f7f4ee; border-color: var(--forest); }
+.check-badge[data-state="fail"] { background: #7c2f24; color: #fffaf3; border-color: #7c2f24; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  button:active:not(:disabled) { transform: none; }
 }

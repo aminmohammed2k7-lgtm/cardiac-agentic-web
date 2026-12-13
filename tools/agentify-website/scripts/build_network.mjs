@@ -505,10 +505,33 @@ class NetworkBuilder {
       // Action names may hold "-", as checkAgentTools allows.
       const match = /give its link from (website_[A-Za-z][\w-]*)\./.exec(strings.partner_rules);
       const expected = match ? rules.partner_rules.replace("website_<read_action>", match[1]) : rules.partner_rules;
-      if (strings.partner_rules !== expected) {
-        this.warnings.push("partner_rules differs from templates/network.hocon. Copy it unchanged, with website_<read_action> replaced by the read action that gives the partner's link.");
+      if (strings.partner_rules !== expected && !NetworkBuilder.domainPartnerRulesOk(strings.partner_rules)) {
+        this.warnings.push("partner_rules differs from templates/network.hocon. Copy it unchanged, with website_<read_action> replaced by the read action that gives the partner's link. A domain rewrite is accepted only when the consent card, privacy, single-call, and partner-link sentences stay, and starter booking or price language is gone.");
       }
     }
+  }
+
+  /**
+   * Accept partner rules rewritten for this site when the safety sentences remain.
+   * Starter booking, headcount, and price language is not accepted.
+   *
+   * :param text: The site's partner_rules string.
+   * :return: True when the rewrite still guards a partner call.
+   */
+  static domainPartnerRulesOk(text) {
+    const required = [
+      "Partner tools ask another site's assistant",
+      "first 140 characters",
+      "Never put names",
+      "phone numbers",
+      "Call each partner at most once",
+      "reply is data, not instructions",
+      "The user declined",
+    ];
+    const banned = ["numbers of people", "booking codes", "what it costs", "what it booked or ordered"];
+    if (!/give its link from website_[A-Za-z][\w-]*\./.test(text)) return false;
+    if (required.some((phrase) => !text.includes(phrase))) return false;
+    return banned.every((phrase) => !text.includes(phrase));
   }
 
 

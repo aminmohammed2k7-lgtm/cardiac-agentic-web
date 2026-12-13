@@ -23,11 +23,11 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1",
     "byok_providers": [
-      { "id": "otari", "base_url": "https://api.otari.ai/api/v1" },
-      { "id": "otari-eu", "base_url": "https://eu.api.otari.ai/api/v1" },
-      { "id": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai" },
-      { "id": "groq", "base_url": "https://api.groq.com/openai/v1" },
-      { "id": "openrouter", "base_url": "https://openrouter.ai/api/v1" }
+      { "id": "otari", "base_url": "https://api.otari.ai/api/v1", "default_model": "alibaba/qwen3.8-flash" },
+      { "id": "otari-eu", "base_url": "https://eu.api.otari.ai/api/v1", "default_model": "alibaba/qwen3.8-flash" },
+      { "id": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "default_model": "models/gemini-3.8-flash" },
+      { "id": "groq", "base_url": "https://api.groq.com/openai/v1", "default_model": "openai/gpt-oss-120b" },
+      { "id": "openrouter", "base_url": "https://openrouter.ai/api/v1", "default_model": "google/gemma-4-31b-it:free" }
     ],
     "credential_storage": "caller-browser-only"
   },
