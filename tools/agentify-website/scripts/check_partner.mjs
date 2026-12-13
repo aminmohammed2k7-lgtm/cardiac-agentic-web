@@ -10,11 +10,11 @@
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { sameOriginAsset } from "../runtime/action-transport.js";
-import { parseHocon } from "../runtime/hocon.js";
-import { AgentNetwork, parseExternalAgent, validateNetwork } from "../runtime/kernel.js";
-import { resolveUrl } from "../runtime/remote.js";
-import { requiresThirdPartyApproval, safeName } from "../runtime/runner.js";
+import { sameOriginAsset } from "../../../origin1-cardiac-companion/runtime/action-transport.js";
+import { parseHocon } from "../../../origin1-cardiac-companion/runtime/hocon.js";
+import { AgentNetwork, parseExternalAgent, validateNetwork } from "../../../origin1-cardiac-companion/runtime/kernel.js";
+import { resolveUrl } from "../../../origin1-cardiac-companion/runtime/remote.js";
+import { requiresThirdPartyApproval, safeName } from "../../../origin1-cardiac-companion/runtime/runner.js";
 
 /**
  * Checks one partner network URL with the skill's own runtime.
