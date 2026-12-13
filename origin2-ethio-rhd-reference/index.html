@@ -9,6 +9,7 @@
   <meta property="og:description" content="Public Ethiopian cardiac reference: calendar, 28-day dates, vitamin K foods, and follow-up centers.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ethio-rhd-reference.vercel.app/">
+  <meta property="og:locale" content="en">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <title>Ethio RHD Reference</title>
   <link rel="stylesheet" href="./styles.css">
@@ -129,42 +130,46 @@
         <article>
           <h3>Calendar</h3>
           <form id="cal-form">
-            <label>Gregorian <input name="gregorian" placeholder="2026-12-11"></label>
-            <label>Or Ethiopian <input name="ethiopian" placeholder="2 Tahsas 2019"></label>
+            <label for="cal-gregorian">Gregorian</label>
+            <input id="cal-gregorian" name="gregorian" maxlength="80" autocomplete="off" spellcheck="false" placeholder="2026-12-11">
+            <label for="cal-ethiopian">Or Ethiopian</label>
+            <input id="cal-ethiopian" name="ethiopian" maxlength="80" autocomplete="off" spellcheck="false" placeholder="2 Tahsas 2019">
             <button type="submit">Convert</button>
           </form>
-          <div id="cal-out" class="result"></div>
+          <div id="cal-out" class="result" role="status"><p class="result-empty">The converted date shows here.</p></div>
         </article>
         <article>
           <h3>28-day date</h3>
           <form id="bpg-form">
             <label for="bpg-last">Last injection</label>
-            <input id="bpg-last" name="last" placeholder="2024-08-13" required>
+            <input id="bpg-last" name="last" maxlength="80" autocomplete="off" spellcheck="false" placeholder="2024-08-13" required>
             <button type="submit" id="compute-due">Compute due date</button>
           </form>
-          <div id="bpg-out" class="result"></div>
+          <div id="bpg-out" class="result" role="status"><p class="result-empty">The next due date shows here.</p></div>
         </article>
         <article>
           <h3>Vitamin K foods</h3>
           <form id="food-form">
-            <label>Search <input name="q" placeholder="gomen"></label>
-            <label>Language
-              <select name="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
+            <label for="food-q">Search</label>
+            <input id="food-q" name="q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="gomen">
+            <label for="food-lang">Language
+              <select id="food-lang" name="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
             </label>
             <button type="submit">Look up</button>
           </form>
-          <div id="food-out" class="result"></div>
+          <div id="food-out" class="result" role="status"><p class="result-empty">Matching foods show here.</p></div>
         </article>
         <article>
           <h3>Follow-up centers</h3>
           <form id="center-form">
-            <label>City <input name="city" placeholder="Bahir Dar"></label>
-            <label>Language
-              <select name="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
+            <label for="center-city">City</label>
+            <input id="center-city" name="city" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Bahir Dar">
+            <label for="center-lang">Language
+              <select id="center-lang" name="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
             </label>
             <button type="submit">List centers</button>
           </form>
-          <div id="center-out" class="result"></div>
+          <div id="center-out" class="result" role="status"><p class="result-empty">Matching centers show here.</p></div>
         </article>
       </div>
     </section>

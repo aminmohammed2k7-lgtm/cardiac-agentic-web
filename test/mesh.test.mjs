@@ -260,7 +260,8 @@ test("both origins pass MVP Profile 0.3 file, CORS, and 1-hop checks", async () 
   const publicCors = origin1Vercel.headers.find((rule) => rule.source.includes("agent-manifest.json"));
   assert.equal(publicCors.headers[0].key, "Access-Control-Allow-Origin");
   assert.equal(publicCors.headers[0].value, "*");
-  assert.equal(origin1Vercel.headers[0].headers.some((header) => header.key === "Access-Control-Allow-Origin"), false);
+  const privatePage = origin1Vercel.headers[0].headers.find((header) => header.key === "Access-Control-Allow-Origin");
+  assert.equal(privatePage.value, "https://cardiac-agentic-origin1.vercel.app");
   for (const rel of [
     "origin1-cardiac-companion/bridge/action-bridge.html",
     "origin2-ethio-rhd-reference/bridge/action-bridge.html",
@@ -319,7 +320,12 @@ test("vercel headers keep CORS on public artifacts and let Origin 1 embed the Or
   const hsts = origin1.headers.find((rule) => rule.source === "/(.*)").headers.find((header) => header.key === "Strict-Transport-Security");
   assert.match(hsts.value, /max-age=63072000/);
   const rootAcao = root.headers.find((header) => header.key === "Access-Control-Allow-Origin");
-  assert.equal(rootAcao, undefined);
+  assert.equal(rootAcao.value, "https://cardiac-agentic-origin1.vercel.app");
+  assert.equal(root.headers.find((header) => header.key === "Cross-Origin-Resource-Policy").value, "same-origin");
+  const indexHtml = origin1.headers.find((rule) => rule.source === "/index.html");
+  assert.equal(indexHtml.headers.find((header) => header.key === "Access-Control-Allow-Origin").value, "https://cardiac-agentic-origin1.vercel.app");
+  assert.equal(artifact.headers.find((header) => header.key === "Cross-Origin-Resource-Policy").value, "cross-origin");
+  assert.equal(bridge.headers.find((header) => header.key === "Cross-Origin-Resource-Policy").value, "cross-origin");
 });
 
 test("peer delegation fails closed on leftover identifiers, a refused dose, or a down Origin 2", async () => {

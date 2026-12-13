@@ -37,8 +37,8 @@
     <p class="lede" data-i18n="lede">Your injection log, 12-month adherence, and clinic card stay in this browser, never sent to Origin 2, and shared only with an LLM provider if you connect a BYOK key below. A question for Origin 2 is sent only after you allow it, and only after the name, caregiver, phone, and hospital ID are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.</p>
     <p class="sample" data-i18n="sampleBanner">Sample patient on this browser, not a hospital record: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428, phone +251 900 000 000 (demo).</p>
     <div class="mode-switch" role="group" aria-label="Page mode">
-      <button type="button" data-mode="patient" aria-pressed="true">Patient workspace</button>
-      <button type="button" data-mode="judge" aria-pressed="false">Judge and spec inspector</button>
+      <button type="button" data-mode="patient" data-i18n="modePatient" aria-pressed="true">Patient workspace</button>
+      <button type="button" data-mode="judge" data-i18n="modeJudge" aria-pressed="false">Judge and spec inspector</button>
     </div>
   </header>
   <main id="main" tabindex="-1">
@@ -192,14 +192,17 @@
           <li><span class="check-badge" data-state="pending">Pending</span> sly_data stays off the peer hop. (Click to verify)</li>
           <li><span class="check-badge" data-state="pending">Pending</span> Denied origin, repeated hop, over-budget call, and malformed manifest. (Click to verify)</li>
         </ol>
+        <nav class="spec-foot" aria-label="Spec files">
+          <a href="./agent-manifest.json">agent-manifest.json</a>
+          <a href="./cardiac_companion.network.json">cardiac_companion.network.json</a>
+          <a href="./links.json">links.json</a>
+          <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+          <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
+        </nav>
       </section>
     </div>
     <footer class="site-foot">
-      <a href="./agent-manifest.json">agent-manifest.json</a>
-      <a href="./cardiac_companion.network.json">cardiac_companion.network.json</a>
-      <a href="./links.json">links.json</a>
-      <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
-      <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
+      <p>Not a medical device. The sample log stays in this browser.</p>
       <a href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Partner origin <span class="sep">opens in a new tab</span></a>
     </footer>
   </main>

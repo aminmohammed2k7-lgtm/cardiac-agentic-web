@@ -254,9 +254,9 @@ export class AssistantMount {
     let details = {};
     try {
       details = AssistantMount.reviewDetails(item.action, item.arguments) || {};
-    } catch (error) {
+    } catch {
       // The dialog then opens the exact call, and the visitor decides.
-      console.error("Could not add details to the confirmation dialog", error);
+      console.error("Could not add details to the confirmation dialog");
     }
     return {
       ...AssistantMount.DIALOGS[item.action],
@@ -1240,8 +1240,8 @@ if (typeof window !== "undefined") {
     mountModes();
     installByokModelSync();
     mountJudgeDemo();
-  } catch (error) {
-    console.error("Judge demo failed", error);
+  } catch {
+    console.error("Judge demo failed");
   }
   await AssistantMount.start();
   installByokModelSync();

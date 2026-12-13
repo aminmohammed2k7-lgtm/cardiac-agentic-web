@@ -10,33 +10,41 @@
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Access-Control-Allow-Origin", "value": "https://cardiac-agentic-origin1.vercel.app" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" }
       ]
     },
     {
       "source": "/",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://ethio-rhd-reference.vercel.app https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; frame-src 'self' https://ethio-rhd-reference.vercel.app; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://ethio-rhd-reference.vercel.app https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; frame-src 'self' https://ethio-rhd-reference.vercel.app; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'" },
+        { "key": "Access-Control-Allow-Origin", "value": "https://cardiac-agentic-origin1.vercel.app" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" }
       ]
     },
     {
       "source": "/index.html",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://ethio-rhd-reference.vercel.app https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; frame-src 'self' https://ethio-rhd-reference.vercel.app; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://ethio-rhd-reference.vercel.app https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; frame-src 'self' https://ethio-rhd-reference.vercel.app; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'" },
+        { "key": "Access-Control-Allow-Origin", "value": "https://cardiac-agentic-origin1.vercel.app" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" }
       ]
     },
     {
       "source": "/(agent-manifest.json|cardiac_companion.network.json|links.json|agent-mcp.json)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" }
+        { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" }
       ]
     },
     {
       "source": "/.well-known/(.*)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" }
+        { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" }
       ]
     },
     {
@@ -49,7 +57,8 @@
       "source": "/runtime/(.*)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" }
+        { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" }
       ]
     },
     {
@@ -57,6 +66,7 @@
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Expose-Headers", "value": "Access-Control-Allow-Origin" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" },
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; connect-src 'self' https://ethio-rhd-reference.vercel.app https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; frame-src 'self' https://ethio-rhd-reference.vercel.app; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'self' https://ethio-rhd-reference.vercel.app"
