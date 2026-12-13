@@ -2,7 +2,7 @@
 
 Two-origin **Open Agentic Web** mesh for rheumatic heart disease follow-up in Ethiopia. MVP Profile 0.3. No server code. No API key is required to run the tests or the page calculators.
 
-The 28-day penicillin date, including a date in Pagume, is computed locally on each origin with the same calendar module. Origin 1 may also ask Origin 2 that public question after the visitor allows the call. The date is not written into a patient log.
+The 28-day penicillin date, including a date in Pagume, is computed locally on Origin 1 from the injection log. Origin 2 publishes the same calendar. After consent, only a sanitized calendar question is delegated. The date is not written into a patient log.
 
 | Origin | Directory | Production host | Role |
 | --- | --- | --- | --- |
