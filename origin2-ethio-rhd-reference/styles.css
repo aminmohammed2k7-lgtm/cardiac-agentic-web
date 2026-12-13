@@ -65,6 +65,8 @@ button, [role="button"] { cursor: pointer; }
   font-size: 0.92rem;
   text-decoration-thickness: 1px;
 }
+.site-foot { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 4px 0 28px; font-family: var(--sans); }
+.site-foot a { color: var(--forest); }
 h1 {
   font-weight: 560;
   font-size: clamp(2.4rem, 5vw, 3.6rem);
@@ -123,7 +125,16 @@ button {
 label { display: grid; gap: 6px; margin: 8px 0; font-family: var(--sans); font-size: 0.92rem; }
 .result { margin-top: 10px; }
 .result p { margin: 4px 0; }
-.assistant-note { color: var(--muted); }
+.site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 8px 0 28px;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+}
+.site-foot a { color: var(--forest); }
+.mast-action { margin: 12px 0 0; }
 #agent-app { --ns-primary: #8c3b2a; --ns-accent: #1b4336; --ns-bg: #fffaf3; --ns-fg: #241910; }
 @media (max-width: 720px) {
   .peer-link { margin-left: 0; }

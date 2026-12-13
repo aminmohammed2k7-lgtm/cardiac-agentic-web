@@ -1,8 +1,11 @@
 import { App } from "./script.js";
 import { gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
-import { evaluatePeerDelegation, scrubPii } from "./vendor/core-tools/safety-pii-guard.mjs";
-import { buildPrivacyReceipt, gatePeerFetch, receiptText } from "./vendor/core-tools/peer-gate.mjs";
+import { refuseClinicalAdvice } from "./vendor/core-tools/safety-pii-guard.mjs";
+import { buildPrivacyReceipt, receiptText } from "./vendor/core-tools/peer-gate.mjs";
+import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
+import { prepareDelegatedPayload, scrubLivePeerRequest, secretsInText } from "./vendor/oaw-pii-boundary/receipt.mjs";
+import { t as i18nT } from "./i18n.mjs";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -39,32 +42,49 @@ export class AssistantMount {
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
-    try {
-      // Load the runtime here, so a missing or broken runtime is reported too.
+    const work = (async () => {
       const { boot } = await import("./runtime/index.js");
-      const booted = await boot("#agent-app", {
+      return boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
-      AssistantMount.engine = booted.engine;
-      AssistantMount.defaultReview = booted.engine.onActionConfirm;
-      booted.engine.onActionConfirm = AssistantMount.review;
-      AssistantMount.defaultConsent = booted.engine.onConsent;
-      booted.engine.onConsent = AssistantMount.consent;
-      const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
-      return booted.engine;
-    } catch (error) {
-      // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
-      console.error("Assistant startup failed", error);
+    })();
+    const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
+    if (raced.timedOut) {
+      if (status) status.textContent = i18nT(uiLang, "assistantTimeout");
+      setMountBadge("page-only");
+      work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
+        AssistantMount.failBoot(status, error);
+      });
       return null;
     }
+    if (!raced.ok) {
+      AssistantMount.failBoot(status, raced.error);
+      return null;
+    }
+    return AssistantMount.finishBoot(raced.value, status);
+  }
+
+  static finishBoot(booted, status) {
+    AssistantMount.engine = booted.engine;
+    AssistantMount.defaultReview = booted.engine.onActionConfirm;
+    booted.engine.onActionConfirm = AssistantMount.review;
+    AssistantMount.defaultConsent = booted.engine.onConsent;
+    booted.engine.onConsent = AssistantMount.consent;
+    const needsKey = AssistantMount.needsKey(booted.engine);
+    if (status) {
+      status.textContent = needsKey ? i18nT(uiLang, "assistantNeedsKey") : i18nT(uiLang, "assistantReady");
+    }
+    setMountBadge(needsKey ? "needs-key" : "ready");
+    installPeerScrub(booted.engine);
+    if (!needsKey) AssistantMount.greet();
+    return booted.engine;
+  }
+
+  static failBoot(status, error) {
+    if (status) status.textContent = i18nT(uiLang, "assistantFailed");
+    setMountBadge("page-only");
+    console.error("Assistant startup failed", error);
   }
 
   /**
@@ -144,43 +164,32 @@ export class AssistantMount {
   static async consent(info) {
     if (info?.kind === "network") {
       const requestText = info.requestText || "";
-      const profile = App.page.state.profile;
-      const decision = evaluatePeerDelegation({
-        request: requestText,
-        profile,
-        peer: PEER,
-      });
-      const staged = {
-        originalRedacted: scrubPii(requestText, { knownNames: knownNames(profile) }).text,
-        outbound: decision.sanitized,
-        stripped: decision.stripped,
+      const boundary = await boundaryFor(requestText);
+      const staged = stageFromBoundary(boundary, {
         consent: "not-asked",
-        message: decision.allow
-          ? "Not asked yet. Nothing has been sent."
-          : decision.message,
-      };
+        sent: false,
+        message: boundary.ok ? "Not asked yet. Nothing has been sent." : boundary.message,
+      });
       renderReceipt(staged);
-      if (!decision.allow) {
+      if (!boundary.ok) {
         const status = document.querySelector("#assistant-status");
-        if (status) status.textContent = decision.message;
+        if (status) status.textContent = boundary.message;
         return "decline";
       }
+      info.requestText = boundary.sanitized;
       const answer = AssistantMount.defaultConsent(info);
       AssistantMount.focusConsentCard();
       const choice = await answer;
       AssistantMount.keepFocusInChat();
       if (choice === "decline") {
-        renderReceipt({ ...staged, consent: "decline", message: "Declined. Nothing was sent." });
+        renderReceipt(stageFromBoundary(boundary, { consent: "decline", sent: false, message: "Declined. Nothing was sent." }));
         return choice;
       }
-      const gated = await contactOrigin2(decision.sanitized || "");
-      const message = gated.reason === "ready"
-        ? "Allowed. Origin 2 answered. This page did not post the sanitized query."
-        : gated.reason === "peer-malformed"
-          ? "Origin 2 returned a malformed manifest. Nothing was sent."
-          : "Origin 2 is unreachable. Nothing was sent.";
-      renderReceipt({ ...staged, consent: "allow", message });
-      if (gated.reason !== "ready") return "decline";
+      renderReceipt(stageFromBoundary(boundary, {
+        consent: "allow",
+        sent: false,
+        message: "Allowed. The sanitized payload below is what Origin 2 receives if the call proceeds.",
+      }));
       return choice;
     }
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
@@ -368,7 +377,7 @@ const DEMOS = {
       const due = nextBpgDue("2024-08-13", "2024-09-10");
       const lastEth = gregorianToEthiopian("2024-08-13").label;
       return {
-        note: "Worked example only. It is not written into the injection log on this device.",
+        note: "The next date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.",
         lines: [
           `Last injection 2024-08-13, ${lastEth}.`,
           `Plus ${due.intervalDays} days is ${due.nextDue}, ${due.nextDueEthiopian.label}.`,
@@ -402,13 +411,14 @@ function mountJudgeDemo() {
   const page = App.page;
   fillLocal(page);
   showEmptyReceipt();
+  mountLanguage();
   document.querySelectorAll("[data-demo]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const demo = DEMOS[button.getAttribute("data-demo")];
       if (!demo) return;
       document.querySelectorAll("[data-demo]").forEach((item) => item.setAttribute("aria-pressed", "false"));
       button.setAttribute("aria-pressed", "true");
-      stageDemo(page, demo);
+      await stageDemo(page, demo);
       const detail = demo.detail(pending.decision);
       const box = document.getElementById("demo-result");
       box.hidden = false;
@@ -429,17 +439,19 @@ function mountJudgeDemo() {
   });
   document.getElementById("receipt-allow")?.addEventListener("click", async () => {
     if (!pending || pending.consent !== "not-asked") return;
-    if (!pending.decision.allow) {
-      renderReceipt({ ...pending, consent: "allow", message: pending.decision.message });
+    if (!pending.boundary?.ok) {
+      renderReceipt(stageFromBoundary(pending.boundary, {
+        consent: "decline",
+        sent: false,
+        message: pending.boundary?.message || "Not sent.",
+      }));
       return;
     }
-    const gated = await contactOrigin2(pending.decision.sanitized || "");
-    const message = gated.reason === "ready"
-      ? "Allowed. Origin 2 answered. This page did not post the sanitized query."
-      : gated.reason === "peer-malformed"
-        ? "Origin 2 returned a malformed manifest. Nothing was sent."
-        : "Origin 2 is unreachable. Nothing was sent.";
-    renderReceipt({ ...pending, consent: "allow", message });
+    renderReceipt(stageFromBoundary(pending.boundary, {
+      consent: "allow",
+      sent: false,
+      message: "Allowed for this preview. This button does not transmit it. A real assistant call sends this same sanitized payload.",
+    }));
   });
   document.getElementById("receipt-decline")?.addEventListener("click", () => {
     if (!pending || pending.consent !== "not-asked") return;
@@ -448,22 +460,113 @@ function mountJudgeDemo() {
   document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
 }
 
-function stageDemo(page, demo) {
-  const profile = page.state.profile;
-  const decision = evaluatePeerDelegation({
-    request: demo.request,
-    profile,
-    peer: PEER,
-  });
-  pending = {
-    decision,
-    originalRedacted: scrubPii(demo.request, { knownNames: knownNames(profile) }).text,
-    outbound: decision.sanitized,
-    stripped: decision.stripped,
+async function stageDemo(page, demo) {
+  const boundary = await boundaryFor(demo.request);
+  pending = stageFromBoundary(boundary, {
     consent: "not-asked",
-    message: decision.allow ? "Not asked yet. Nothing has been sent." : decision.message,
-  };
+    sent: false,
+    message: boundary.ok ? "Not asked yet. Nothing has been sent." : boundary.message,
+    decision: boundary,
+  });
   renderReceipt(pending);
+}
+
+function stageFromBoundary(boundary, extra) {
+  return {
+    boundary,
+    decision: boundary,
+    preview: boundary?.preview || "",
+    outbound: boundary?.ok ? boundary.sanitized : null,
+    stripped: boundary?.stripped || [],
+    digest: boundary?.ok ? boundary.digest : "",
+    ...extra,
+  };
+}
+
+async function boundaryFor(text) {
+  const profile = App.page.state.profile;
+  const names = knownNames(profile);
+  const secrets = [...names, profile?.phone, profile?.hospitalId];
+  const prepared = await prepareDelegatedPayload({ text, knownNames: names });
+  const clinical = refuseClinicalAdvice(text);
+  const leaked = secretsInText(prepared.sanitized, secrets);
+  const ok = !clinical.refused && leaked.length === 0;
+  return {
+    ok,
+    stripped: prepared.stripped,
+    sanitized: ok ? prepared.sanitized : null,
+    preview: prepared.sanitized,
+    digest: ok ? prepared.digest : "",
+    message: clinical.refused
+      ? clinical.message
+      : leaked.length
+        ? "Not sent. Personal fields were still in the request after the scrub."
+        : "Sanitized payload is ready.",
+  };
+}
+
+function installPeerScrub(engine) {
+  if (!engine || engine.__piiScrub || typeof engine.resolveRemote !== "function") return;
+  const original = engine.resolveRemote.bind(engine);
+  engine.resolveRemote = async (...args) => {
+    let session;
+    try {
+      session = await original(...args);
+    } catch (error) {
+      const boundary = await boundaryFor("");
+      renderReceipt(stageFromBoundary(boundary, {
+        consent: "allow",
+        sent: false,
+        message: "Origin 2 is unreachable or returned a malformed manifest. Nothing was sent.",
+      }));
+      throw error;
+    }
+    if (!session || session.__piiScrub || typeof session.invoke !== "function") return session;
+    const invoke = session.invoke.bind(session);
+    session.invoke = async (request, options) => {
+      const text = request?.user_message?.text || "";
+      const names = knownNames(App.page.state.profile);
+      const secrets = [...names, App.page.state.profile?.phone, App.page.state.profile?.hospitalId];
+      const clinical = refuseClinicalAdvice(text);
+      try {
+        const live = await scrubLivePeerRequest(request, {
+          knownNames: names,
+          secrets,
+          refuse: clinical.refused ? clinical.message : "",
+        });
+        const boundary = {
+          ok: true,
+          stripped: live.prepared.stripped,
+          sanitized: live.prepared.sanitized,
+          preview: live.prepared.sanitized,
+          digest: live.prepared.digest,
+          message: "Sent to Origin 2. The sanitized payload below is what the peer received.",
+        };
+        renderReceipt(stageFromBoundary(boundary, { consent: "allow", sent: true, message: boundary.message }));
+        return invoke(live.request, options);
+      } catch (error) {
+        const prepared = error?.prepared;
+        const boundary = {
+          ok: false,
+          stripped: prepared?.stripped || [],
+          sanitized: null,
+          preview: "",
+          digest: "",
+          message: error.message || "Not sent.",
+        };
+        renderReceipt(stageFromBoundary(boundary, { consent: "decline", sent: false, message: boundary.message }));
+        throw error;
+      }
+    };
+    session.__piiScrub = true;
+    return session;
+  };
+  engine.__piiScrub = true;
+}
+
+function formatStripped(items) {
+  if (!items?.length) return "None";
+  return items.map((item) => `${item.kind}: ${item.value}`).join("; ");
 }
 
 function showEmptyReceipt() {
@@ -486,13 +589,16 @@ function showEmptyReceipt() {
 
 function renderReceipt(state) {
   const receipt = buildPrivacyReceipt({
-    original: state.originalRedacted,
+    original: state.preview || "",
     outbound: state.outbound,
     consent: state.consent,
     peerOrigin: PEER.origin,
     at: new Date().toISOString(),
     stripped: state.stripped || [],
   });
+  receipt.digest = state.digest || "None";
+  receipt.sent = state.sent ? "Yes" : "No";
+  receipt.strippedDetail = formatStripped(state.stripped);
   currentReceipt = receipt;
   pending = { ...state };
   const empty = document.getElementById("receipt-empty");
@@ -503,20 +609,24 @@ function renderReceipt(state) {
   if (fields) {
     fields.hidden = false;
     fillDl(fields, [
-      ["Original, redacted", receipt.originalRedacted],
-      ["Scrubbed outbound", receipt.outbound],
-      ["Consent", receipt.consent],
-      ["Peer origin", receipt.peerOrigin],
-      ["Key", receipt.key],
-      ["Timestamp", receipt.timestamp],
+      [labelFor("stripped"), receipt.strippedDetail],
+      [labelFor("scrubbed"), receipt.originalRedacted || "None"],
+      [labelFor("payload"), receipt.outbound || "None"],
+      [labelFor("digest"), receipt.digest],
+      [labelFor("sent"), receipt.sent],
+      [labelFor("consent"), receipt.consent],
+      [labelFor("peer"), receipt.peerOrigin],
+      [labelFor("key"), receipt.key],
+      [labelFor("time"), receipt.timestamp],
     ]);
   }
   fillDl(document.getElementById("scrub-fields"), [
     ["Front agent", "care_front_agent"],
-    ["Fields stripped locally", state.stripped?.length ? state.stripped.join(", ") : "None"],
-    ["Scrubbed outbound", receipt.outbound],
-    ["Consent", receipt.consent],
-    ["Key", receipt.key],
+    [labelFor("stripped"), receipt.strippedDetail],
+    [labelFor("payload"), receipt.outbound || "None"],
+    [labelFor("digest"), receipt.digest],
+    [labelFor("sent"), receipt.sent],
+    [labelFor("key"), receipt.key],
   ]);
   const open = state.consent === "not-asked";
   const allow = document.getElementById("receipt-allow");
@@ -544,17 +654,168 @@ async function copyReceipt() {
   if (status) status.textContent = "Receipt copied. No key was included.";
 }
 
-async function contactOrigin2(outbound) {
-  return gatePeerFetch({
-    consent: "allow",
-    url: `${PEER.origin}/agent-manifest.json`,
-    allowedPeers: [PEER.origin],
-    fetchImpl: globalThis.fetch.bind(globalThis),
-    chain: [],
-    maxDepth: 1,
-    outbound,
-    slyData: {},
-    allowedSlyKeys: [],
+function labelFor(key) {
+  const translated = i18nT(uiLang, key);
+  if (translated !== key) return translated;
+  return (UI[uiLang] && UI[uiLang][key]) || UI.en[key];
+}
+
+function setMountBadge(state) {
+  const badge = document.getElementById("mount-badge");
+  if (!badge) return;
+  const words = {
+    checking: "Assistant checking",
+    ready: "Assistant ready",
+    "needs-key": "Assistant needs a key",
+    "page-only": "Assistant unavailable",
+  };
+  badge.dataset.state = state;
+  badge.textContent = words[state] || words.checking;
+}
+
+const UI = {
+  en: {
+    stripped: "Fields stripped locally",
+    scrubbed: "Scrubbed text",
+    payload: "Sanitized payload",
+    digest: "SHA-256",
+    sent: "Sent",
+    consent: "Consent",
+    peer: "Peer origin",
+    key: "Key",
+    time: "Timestamp",
+    mesh: "Ethiopian cardiac follow-up",
+    lede: "Benzathine penicillin dates, 12-month adherence, and a clinic card stay on this device. The front agent is care_front_agent. Not a medical device. No dose is calculated here.",
+    sampleBanner: "Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital id TASH-10428. This log is an example on this browser, not a hospital record.",
+    demoHeading: "Judge demos",
+    demoIntro: "Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.",
+    demoDiet: "Warfarin Diet Check",
+    demoDietProof: "Proves a vitamin K question keeps the name, phone, and hospital id on this device.",
+    demoPagume: "Pagume BPG Due Date",
+    demoPagumeProof: "The 28-day date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.",
+    demoInr: "INR Safety Boundary Test",
+    demoInrProof: "Proves a warfarin dose question is refused before any payload exists.",
+    receiptTitle: "Privacy Receipt",
+    receiptEmpty: "No cross-origin call yet. Choose a judge demo. Nothing is sent until you allow it.",
+    allowCall: "Allow this call",
+    decline: "Decline",
+    copyReceipt: "Copy receipt",
+    privacyHeading: "Privacy Boundary Inspector",
+    privacyIntro: "care_front_agent is instructed to leave names, phone numbers, and hospital IDs out of a partner request, and to ask privacy_safety_guard first. Every real call to Origin 2 is scrubbed by the oaw-pii-boundary package before it is sent. The link protocol does not enforce that scrub.",
+    staysHere: "Stays on this device",
+    scrubbedBefore: "Scrubbed before Origin 2",
+    nextInjection: "Next injection",
+    adherenceTitle: "12-month adherence",
+    recentLog: "Recent log",
+    injectionDate: "Injection date",
+    logInjection: "Log injection",
+    printCard: "Print clinic prep card",
+    assistantHeading: "Ask Cardiac Companion",
+    assistantBody: "care_front_agent can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.",
+    assistantNote: "Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm a logged injection before it is saved.",
+  },
+  am: {
+    stripped: "በአካባቢው የተወገዱ መስኮች",
+    scrubbed: "የተጸዳ ጽሑፍ",
+    payload: "የተላከ ንጹህ ጽሑፍ",
+    digest: "SHA-256",
+    sent: "ተልኳል",
+    consent: "ፍቃድ",
+    peer: "የሌላው ጣቢያ አድራሻ",
+    key: "ቁልፍ",
+    time: "ጊዜ",
+    mesh: "የኢትዮጵያ የልብ ክትትል",
+    lede: "የቤንዛቲን ፔኒሲሊን ቀኖች፣ የ12 ወር ተከታታይነት እና የክሊኒክ ካርድ በዚህ መሣሪያ ላይ ይቆያሉ። የፊት ወኪል care_front_agent ነው። የሕክምና መሣሪያ አይደለም። መጠን አይሰላም።",
+    sampleBanner: "በዚህ መሣሪያ ላይ የናሙና ታካሚ፦ አበበ በቀለ፣ ተንከባካቢ አልማዝ ታደሰ፣ የሆስፒታል መታወቂያ TASH-10428። ይህ መዝገብ ምሳሌ ነው፣ የሆስፒታል መዝገብ አይደለም።",
+    demoHeading: "የዳኛ ማሳያዎች",
+    demoIntro: "እያንዳንዱ ማሳያ የአካባቢ ውጤት እና የግላዊነት ደረሰኝ ያዘጋጃል። እስክትፈቅዱ ድረስ ከOrigin 2 ምንም አይነበብም።",
+    demoDiet: "Warfarin Diet Check",
+    demoDietProof: "የቫይታሚን ኬ ጥያቄ ስም፣ ስልክ እና የሆስፒታል መታወቂያ በዚህ መሣሪያ ላይ እንደሚቆዩ ያሳያል።",
+    demoPagume: "Pagume BPG Due Date",
+    demoPagumeProof: "የ28 ቀን ቀን በዚህ መሣሪያ ላይ ይሰላል፣ ጳጉሜን ጨምሮ። ወደ መዝገብ አይጻፍም። Origin 2 የሚቀበለው ንጹህ የቀን ጥያቄን ብቻ ነው፣ ከፈቀዱ በኋላ።",
+    demoInr: "INR Safety Boundary Test",
+    demoInrProof: "የዋርፋሪን መጠን ጥያቄ ጭነት ከመኖሩ በፊት እንደሚከለከል ያሳያል።",
+    receiptTitle: "የግላዊነት ደረሰኝ",
+    receiptEmpty: "እስካሁን ወደ ሌላ ጣቢያ ጥሪ የለም። የዳኛ ማሳያ ይምረጡ። እስክትፈቅዱ ድረስ ምንም አይላክም።",
+    allowCall: "ይህን ጥሪ ፍቀድ",
+    decline: "አትፍቀድ",
+    copyReceipt: "ደረሰኝ ቅዳ",
+    privacyHeading: "የግላዊነት ወሰን መርማሪ",
+    privacyIntro: "care_front_agent ስም፣ ስልክ እና የሆስፒታል መታወቂያ ከሌላ ጣቢያ ጥያቄ እንዲቀር ያስተምራል። ወደ Origin 2 የሚሄድ እውነተኛ ጥሪ ሁሉ በoaw-pii-boundary ይጸዳል። ፕሮቶኮሉ ይህን አያስገድድም።",
+    staysHere: "በዚህ መሣሪያ ይቆያል",
+    scrubbedBefore: "ከOrigin 2 በፊት የተጸዳ",
+    nextInjection: "ቀጣይ መርፌ",
+    adherenceTitle: "የ12 ወር ተከታታይነት",
+    recentLog: "የቅርብ መዝገብ",
+    injectionDate: "የመርፌ ቀን",
+    logInjection: "መርፌ መዝግብ",
+    printCard: "የክሊኒክ ካርድ አትም",
+    assistantHeading: "Cardiac Companion ጠይቅ",
+    assistantBody: "care_front_agent ይህን ገጽ ማንበብ፣ የክሊኒክ ካርድ ማዘጋጀት እና ከፍቃድዎ በኋላ የኢትዮጵያ RHD ማጣቀሻ መጠየቅ ይችላል። የሞዴል ቁልፍዎ በዚህ አሳሽ ውስጥ ይቆያል።",
+    assistantNote: "መልዕክቶችዎ እና የዚህ ገጽ መረጃ ወደ እርስዎ የመረጡት የLLM አቅራቢ ይሄዳሉ። መርፌ ከመመዝገቡ በፊት ያረጋግጣሉ።",
+  },
+  om: {
+    stripped: "Kan asitti haqame",
+    scrubbed: "Barreeffama qulqullaa'e",
+    payload: "Barreeffama ergamu",
+    digest: "SHA-256",
+    sent: "Ergame",
+    consent: "Hayyama",
+    peer: "Teessoo biraa",
+    key: "Furtuu",
+    time: "Yeroo",
+    mesh: "Hordoffii onnee Itoophiyaa",
+    lede: "Guyyoonni peenisiliinii, hordoffiin ji'a 12 fi kaardiin kiliinikaa asuma ni hafa. Ajaajaa duraa care_front_agent dha. Meeshaa yaalaa miti. Dooziin hin shallagamu.",
+    sampleBanner: "Fakkeenya dhukkubsataa asirratti: Abebe Bekele, kunuunsaa Almaz Tadesse, eenyummaa hospitaalaa TASH-10428. Kun fakkeenya asii ti, galmee hospitaalaa miti.",
+    demoHeading: "Agarsiisa murtii",
+    demoIntro: "Agarsiisni tokkoon tokkoon bu'aa naannoo fi nagahee iccitii qopheessa. Hanga hayyamtutti Origin 2 hin dubbifamu.",
+    demoDiet: "Warfarin Diet Check",
+    demoDietProof: "Gaaffiin vitaaminii K maqaa, bilbila fi eenyummaa hospitaalaa asuma akka hambisu agarsiisa.",
+    demoPagume: "Pagume BPG Due Date",
+    demoPagumeProof: "Guyyaan guyyoota 28 asuma shallagama, Pagume dabalatee. Galmee hin galchu. Origin 2 gaaffii dhaha qulqullaa'e qofa fudhata, erga hayyamtanii booda.",
+    demoInr: "INR Safety Boundary Test",
+    demoInrProof: "Gaaffiin doozii warfaarin duraatin osoo hin uumamin dura akka dide agarsiisa.",
+    receiptTitle: "Nagahee iccitii",
+    receiptEmpty: "Ammatti waamichi gara bakka biraatti hin jiru. Agarsiisa murtii filadhu. Hanga hayyamtutti waan tokkollee hin ergamu.",
+    allowCall: "Waamicha kana hayyami",
+    decline: "Didi",
+    copyReceipt: "Nagahee waraabi",
+    privacyHeading: "Sakatta'aa daangaa iccitii",
+    privacyIntro: "care_front_agent maqaa, bilbila fi eenyummaa hospitaalaa akka hin dabarsine ni barsiifama. Waamichi dhugaa hundi gara Origin 2 oaw-pii-boundary tiin ni qulqullaa'a. Pirootokooliin hin dirqisiisu.",
+    staysHere: "Asuma ni hafa",
+    scrubbedBefore: "Origin 2 dura qulqullaa'e",
+    nextInjection: "Lilmoo itti aanu",
+    adherenceTitle: "Hordoffii ji'a 12",
+    recentLog: "Galmee dhiyoo",
+    injectionDate: "Guyyaa lilmoo",
+    logInjection: "Lilmoo galmeessi",
+    printCard: "Kaardii kiliinikaa maxxansi",
+    assistantHeading: "Cardiac Companion gaafadhu",
+    assistantBody: "care_front_agent fuula kana dubbisuu, kaardii kiliinikaa qopheessuu fi erga hayyamtanii booda wabii Ethio RHD gaafachuu danda'a. Furtuun modeelaa asuma ni hafa.",
+    assistantNote: "Ergaan keessan fi odeeffannoon fuula kanaa gara dhiyeessaa LLM filattanitti deemu. Lilmoo osoo hin galmeessin dura mirkaneessitu.",
+  },
+};
+
+let uiLang = "en";
+
+function applyLang(lang) {
+  uiLang = UI[lang] ? lang : "en";
+  document.documentElement.lang = uiLang === "en" ? "en" : uiLang;
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.getAttribute("data-i18n");
+    const fromPack = i18nT(uiLang, key);
+    const value = fromPack !== key ? fromPack : UI[uiLang][key];
+    if (value) node.textContent = value;
+  });
+  document.querySelectorAll("[data-lang]").forEach((button) => {
+    button.setAttribute("aria-pressed", button.getAttribute("data-lang") === uiLang ? "true" : "false");
+  });
+  if (currentReceipt && pending) renderReceipt(pending);
+}
+
+function mountLanguage() {
+  document.querySelectorAll("[data-lang]").forEach((button) => {
+    button.addEventListener("click", () => applyLang(button.getAttribute("data-lang")));
   });
 }
 

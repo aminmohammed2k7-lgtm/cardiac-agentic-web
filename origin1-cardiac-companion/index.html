@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cardiac Companion</title>
+  <style>
+    body.origin-private { margin: 0; background: #f3ecdf; color: #221c16; font-family: Palatino, "Palatino Linotype", serif; }
+    .mast, main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    #agent-app { min-height: 12rem; }
+  </style>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./assistant.css">
   <script type="module" src="./script.js"></script>
@@ -12,32 +17,39 @@
 <body class="origin origin-private">
   <header class="mast">
     <div class="mast-row">
-      <p class="mesh">Ethiopian cardiac follow-up</p>
+      <p class="mesh" data-i18n="mesh">Ethiopian cardiac follow-up</p>
       <span class="badge">Origin 1</span>
       <span class="badge badge-quiet">Private</span>
+      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant checking</span>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="am" lang="am">አማርኛ</button>
+        <button type="button" data-lang="om">Afaan Oromo</button>
+      </div>
       <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/">Open Origin 2, Ethio RHD Reference</a>
     </div>
     <h1>Cardiac Companion</h1>
-    <p class="lede">Benzathine penicillin dates, 12-month adherence, and a clinic card stay on this device. The front agent is <code>care_front_agent</code>. Not a medical device. No dose is calculated here.</p>
+    <p class="lede" data-i18n="lede">Benzathine penicillin dates, 12-month adherence, and a clinic card stay on this device. The front agent is care_front_agent. Not a medical device. No dose is calculated here.</p>
+    <p class="sample" data-i18n="sampleBanner">Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital id TASH-10428. This log is an example on this browser, not a hospital record.</p>
   </header>
   <main>
     <section class="panel" aria-labelledby="demo-heading">
       <div class="section-head">
-        <h2 id="demo-heading">Judge demos</h2>
-        <p>Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.</p>
+        <h2 id="demo-heading" data-i18n="demoHeading">Judge demos</h2>
+        <p data-i18n="demoIntro">Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.</p>
       </div>
       <div class="demo-list">
         <div class="demo-item">
-          <button type="button" data-demo="warfarin-diet">Warfarin Diet Check</button>
-          <p>Proves a vitamin K question keeps the name, phone, and hospital id on this device.</p>
+          <button type="button" data-demo="warfarin-diet" data-i18n="demoDiet">Warfarin Diet Check</button>
+          <p data-i18n="demoDietProof">Proves a vitamin K question keeps the name, phone, and hospital id on this device.</p>
         </div>
         <div class="demo-item">
-          <button type="button" data-demo="pagume-bpg">Pagume BPG Due Date</button>
-          <p>Proves the 28-day date that lands in Pagume is computed here and is not written into the log.</p>
+          <button type="button" data-demo="pagume-bpg" data-i18n="demoPagume">Pagume BPG Due Date</button>
+          <p data-i18n="demoPagumeProof">The 28-day date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.</p>
         </div>
         <div class="demo-item">
-          <button type="button" data-demo="inr-boundary">INR Safety Boundary Test</button>
-          <p>Proves a warfarin dose question is refused before any payload exists.</p>
+          <button type="button" data-demo="inr-boundary" data-i18n="demoInr">INR Safety Boundary Test</button>
+          <p data-i18n="demoInrProof">Proves a warfarin dose question is refused before any payload exists.</p>
         </div>
       </div>
       <div id="demo-result" class="demo-result" hidden>
@@ -47,30 +59,38 @@
         <ul id="demo-lines"></ul>
       </div>
       <article class="receipt" id="privacy-receipt" aria-labelledby="receipt-heading">
-        <h3 id="receipt-heading">Privacy Receipt</h3>
-        <p id="receipt-empty">No cross-origin call yet. Choose a judge demo. Nothing is sent until you allow it.</p>
+        <h3 id="receipt-heading" data-i18n="receiptTitle">Privacy Receipt</h3>
+        <p id="receipt-empty" data-i18n="receiptEmpty">No cross-origin call yet. Choose a judge demo. Nothing is sent until you allow it.</p>
         <p id="receipt-status" role="status"></p>
         <dl id="receipt-fields" hidden></dl>
         <div class="receipt-actions">
-          <button type="button" id="receipt-allow" disabled>Allow this call</button>
-          <button type="button" id="receipt-decline" class="button-quiet" disabled>Decline</button>
-          <button type="button" id="receipt-copy" class="button-quiet" disabled>Copy receipt</button>
+          <button type="button" id="receipt-allow" data-i18n="allowCall" disabled>Allow this call</button>
+          <button type="button" id="receipt-decline" class="button-quiet" data-i18n="decline" disabled>Decline</button>
+          <button type="button" id="receipt-copy" class="button-quiet" data-i18n="copyReceipt" disabled>Copy receipt</button>
         </div>
       </article>
     </section>
 
     <section class="panel" aria-labelledby="privacy-heading">
       <div class="section-head">
-        <h2 id="privacy-heading">Privacy Boundary Inspector</h2>
-        <p><code>care_front_agent</code> is instructed to leave names, phone numbers, and hospital IDs out of a partner request, and to ask <code>privacy_safety_guard</code> first. <code>preparePeerCall</code> is a separate code-level scrub. The link protocol does not enforce either check.</p>
+        <h2 id="privacy-heading" data-i18n="privacyHeading">Privacy Boundary Inspector</h2>
+        <p data-i18n="privacyIntro">care_front_agent is instructed to leave names, phone numbers, and hospital IDs out of a partner request, and to ask privacy_safety_guard first. Every real call to Origin 2 is scrubbed by the oaw-pii-boundary package before it is sent. The link protocol does not enforce that scrub.</p>
       </div>
       <div class="split">
         <article>
-          <h3>Stays on this device</h3>
-          <dl id="local-fields"></dl>
+          <h3 data-i18n="staysHere">Stays on this device</h3>
+          <dl id="local-fields">
+            <div class="pair"><dt>Name</dt><dd>Abebe Bekele</dd></div>
+            <div class="pair"><dt>Caregiver</dt><dd>Almaz Tadesse</dd></div>
+            <div class="pair"><dt>Phone</dt><dd>+251911234567</dd></div>
+            <div class="pair"><dt>Hospital id</dt><dd>TASH-10428</dd></div>
+            <div class="pair"><dt>Injections stored here</dt><dd>13</dd></div>
+            <div class="pair"><dt>Next penicillin date</dt><dd>2026-12-11 (2 Tahsas 2019)</dd></div>
+            <div class="pair"><dt>12-month adherence</dt><dd>93% adherent</dd></div>
+          </dl>
         </article>
         <article class="scrub-card">
-          <h3>Scrubbed before Origin 2</h3>
+          <h3 data-i18n="scrubbedBefore">Scrubbed before Origin 2</h3>
           <dl id="scrub-fields"></dl>
         </article>
       </div>
@@ -78,35 +98,42 @@
 
     <section class="grid" aria-label="Schedule">
       <article>
-        <h2>Next injection</h2>
-        <p class="stat" id="next-due">Not set</p>
-        <p id="next-due-eth"></p>
-        <p>Status <strong id="due-status">Not set</strong></p>
+        <h2 data-i18n="nextInjection">Next injection</h2>
+        <p class="stat" id="next-due">2026-12-11</p>
+        <p id="next-due-eth">2 Tahsas 2019</p>
+        <p>Status <strong id="due-status">overdue</strong></p>
       </article>
       <article>
-        <h2>12-month adherence</h2>
-        <p class="stat" id="adherence-pct">Not set</p>
-        <p id="adherence-class"></p>
-        <p id="received-expected"></p>
+        <h2 data-i18n="adherenceTitle">12-month adherence</h2>
+        <p class="stat" id="adherence-pct">93%</p>
+        <p id="adherence-class">adherent</p>
+        <p id="received-expected">13 / 14</p>
       </article>
       <article>
-        <h2>Recent log</h2>
-        <ul id="injection-list"></ul>
+        <h2 data-i18n="recentLog">Recent log</h2>
+        <ul id="injection-list">
+          <li>2026-11-13 · 4 Hidar 2019</li>
+          <li>2026-10-16 · 6 Tikimt 2019</li>
+          <li>2026-09-18 · 8 Meskerem 2019</li>
+          <li>2026-08-21 · 15 Nehase 2018</li>
+          <li>2026-07-24 · 17 Hamle 2018</li>
+          <li>2026-06-26 · 19 Sene 2018</li>
+        </ul>
         <form id="log-form">
-          <label>Injection date <input name="date" type="date" required></label>
-          <button type="submit">Log injection</button>
+          <label><span data-i18n="injectionDate">Injection date</span> <input name="date" type="date" required></label>
+          <button type="submit" data-i18n="logInjection">Log injection</button>
           <p id="log-note" role="status"></p>
         </form>
       </article>
     </section>
     <section class="panel flat">
-      <button type="button" id="print-card">Print clinic prep card</button>
+      <button type="button" id="print-card" data-i18n="printCard">Print clinic prep card</button>
       <article id="clinic-card" hidden></article>
     </section>
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Cardiac Companion</h2>
-      <p><code>care_front_agent</code> can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm a logged injection before it is saved.</p>
+      <h2 id="assistant-heading" data-i18n="assistantHeading">Ask Cardiac Companion</h2>
+      <p data-i18n="assistantBody">care_front_agent can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.</p>
+      <p class="assistant-note" data-i18n="assistantNote">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm a logged injection before it is saved.</p>
       <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -117,6 +144,12 @@
         <div data-ns-slot="settings"></div>
       </div>
     </section>
+    <footer class="site-foot">
+      <a href="./agent-mcp.json">agent-mcp.json</a>
+      <a href="./.well-known/nsdeploy-agent.json">.well-known/nsdeploy-agent.json</a>
+      <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+      <a href="https://ethio-rhd-reference.vercel.app/">Partner origin</a>
+    </footer>
   </main>
 </body>
 </html>

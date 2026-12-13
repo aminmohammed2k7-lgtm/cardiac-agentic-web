@@ -1,4 +1,5 @@
 import { CENTERS, bpgNextDue, convertCalendar } from "./reference-data.mjs";
+import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
 import { FOODS } from "./vendor/core-tools/vitk-ethiopia.mjs";
 
 /**
@@ -29,32 +30,47 @@ export class AssistantMount {
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
-    try {
-      // Load the runtime here, so a missing or broken runtime is reported too.
+    const work = (async () => {
       const { boot } = await import("./runtime/index.js");
-      const booted = await boot("#agent-app", {
+      return boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
-      AssistantMount.engine = booted.engine;
-      AssistantMount.defaultReview = booted.engine.onActionConfirm;
-      booted.engine.onActionConfirm = AssistantMount.review;
-      AssistantMount.defaultConsent = booted.engine.onConsent;
-      booted.engine.onConsent = AssistantMount.consent;
-      const needsKey = AssistantMount.needsKey(booted.engine);
+    })();
+    const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
+    if (raced.timedOut) {
+      if (status) status.textContent = "The assistant did not finish loading. You can still use the page directly.";
+      work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
+        AssistantMount.failBoot(status, error);
+      });
+      return null;
+    }
+    if (!raced.ok) {
+      AssistantMount.failBoot(status, raced.error);
+      return null;
+    }
+    return AssistantMount.finishBoot(raced.value, status);
+  }
+
+  static finishBoot(booted, status) {
+    AssistantMount.engine = booted.engine;
+    AssistantMount.defaultReview = booted.engine.onActionConfirm;
+    booted.engine.onActionConfirm = AssistantMount.review;
+    AssistantMount.defaultConsent = booted.engine.onConsent;
+    booted.engine.onConsent = AssistantMount.consent;
+    const needsKey = AssistantMount.needsKey(booted.engine);
+    if (status) {
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
         : "Assistant connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
-      return booted.engine;
-    } catch (error) {
-      // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
-      console.error("Assistant startup failed", error);
-      return null;
     }
+    if (!needsKey) AssistantMount.greet();
+    return booted.engine;
+  }
+
+  static failBoot(status, error) {
+    if (status) status.textContent = "The assistant could not load. You can still use the page directly.";
+    console.error("Assistant startup failed", error);
   }
 
   /**
@@ -294,7 +310,9 @@ if (typeof window !== "undefined") {
 }
 
 function renderReference() {
+  if (document.querySelector("#ref-calendar tbody tr")) return;
   const calendarBody = document.querySelector("#ref-calendar tbody");
+  calendarBody.replaceChildren();
   const calendarRows = [
     ["Gregorian to Ethiopian", "2024-09-11"],
     ["Gregorian to Ethiopian", "2023-09-12"],
@@ -311,12 +329,14 @@ function renderReference() {
   }
 
   const bpgBody = document.querySelector("#ref-bpg tbody");
+  bpgBody.replaceChildren();
   for (const [last, asOf] of [["2024-08-13", "2024-09-10"], ["2026-11-13", "2026-12-11"], ["2026-01-01", "2026-01-20"]]) {
     const due = bpgNextDue({ lastInjection: last, asOf });
     addRow(bpgBody, [last, asOf, due.nextDue, due.nextDueEthiopian.label, due.status]);
   }
 
   const foodBody = document.querySelector("#ref-foods tbody");
+  foodBody.replaceChildren();
   for (const food of FOODS) {
     const row = document.createElement("tr");
     row.append(cell(food.names.en), cell(food.names.am, "am"), cell(food.names.om), bandCell(food.vitaminK), cell(food.notes.en));
@@ -324,6 +344,7 @@ function renderReference() {
   }
 
   const centerBody = document.querySelector("#ref-centers tbody");
+  centerBody.replaceChildren();
   for (const center of CENTERS) {
     const row = document.createElement("tr");
     row.append(cell(center.names.en), cell(center.names.am, "am"), cell(center.city.en), cell(center.focus));

@@ -2,7 +2,7 @@
 
 Two-origin **Open Agentic Web** mesh for rheumatic heart disease follow-up in Ethiopia. MVP Profile 0.3. No server code. No API key is required to run the tests or the page calculators.
 
-Not a medical device. It does not choose a warfarin dose, change a dose, or diagnose.
+The 28-day penicillin date, including a date in Pagume, is computed locally on each origin with the same calendar module. Origin 1 may also ask Origin 2 that public question after the visitor allows the call. The date is not written into a patient log.
 
 | Origin | Directory | Production host | Role |
 | --- | --- | --- | --- |
@@ -54,7 +54,9 @@ Create two projects from this repository.
 
 ## Linked site
 
-Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. `care_front_agent` is instructed not to put names, phone numbers, or hospital IDs in the request, and to ask `privacy_safety_guard` first. `Page.peerPreview` runs `preparePeerCall`, which strips those fields in code before it builds a payload object. The nsdeploy link protocol does not enforce that boundary. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
+Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. `care_front_agent` is instructed not to put names, phone numbers, or hospital IDs in the request, and to ask `privacy_safety_guard` first. Every real call still passes through `packages/oaw-pii-boundary` before the peer session runs, and the page records a SHA-256 digest of the sanitized payload. `Page.peerPreview` also runs `preparePeerCall`, which strips those fields in code before it builds a payload object. The nsdeploy link protocol does not enforce that boundary. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
+
+The 28-day Pagume example on Origin 1 is computed locally from the last injection plus 28 days. It is not a delegated lookup, and the demo does not write it into the log. Origin 2 publishes the same calendar conversion. After consent, only the sanitized question is sent there.
 
 ## Layout
 
@@ -71,7 +73,7 @@ Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.ne
 
 ## Reusable community tool
 
-[packages/oaw-pii-boundary](packages/oaw-pii-boundary) is a zero-dependency MIT module for scrubbing text before a cross-origin delegation (MVP Profile 0.3 Section 5). It exports `scrubText`, `findIdentifiers`, and `redactAndReport`. Usage is in [packages/oaw-pii-boundary/README.md](packages/oaw-pii-boundary/README.md). The deployed origins keep their own copy of the same rules in `vendor/core-tools/safety-pii-guard.mjs`.
+[packages/oaw-pii-boundary](packages/oaw-pii-boundary) scrubs delegated request text. [packages/oaw-ethiopian-calendar](packages/oaw-ethiopian-calendar) converts Gregorian and Ethiopian dates, including Pagume, and computes a 28-day penicillin date. [packages/oaw-privacy-receipt](packages/oaw-privacy-receipt) builds the privacy receipt. All three are zero-dependency MIT modules. The deployed origins keep their own copies of the calendar and the scrub.
 
 ## Verify interoperability
 

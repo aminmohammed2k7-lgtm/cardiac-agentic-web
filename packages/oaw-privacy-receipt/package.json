@@ -1,0 +1,11 @@
+{
+  "name": "oaw-privacy-receipt",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Zero-dependency privacy receipt for a cross-origin Open Agentic Web call.",
+  "exports": "./index.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

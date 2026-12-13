@@ -1,0 +1,11 @@
+{
+  "name": "oaw-ethiopian-calendar",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Zero-dependency Ethiopian calendar, including Pagume, and a 28-day penicillin date.",
+  "exports": "./index.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

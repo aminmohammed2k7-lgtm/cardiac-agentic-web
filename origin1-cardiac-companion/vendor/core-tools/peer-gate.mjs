@@ -16,6 +16,19 @@ export function consentLabel(consent) {
   return "Not asked";
 }
 
+/**
+ * A live partner call may fetch only after the visitor allows it and the scrub accepts it.
+ * Before that choice, and after a decline or a refused scrub, nothing is fetched.
+ */
+export function planLivePeerContact({ allow = false, consent = "not-asked" } = {}) {
+  const permitted = consent === "allow" || consent === "always";
+  return {
+    scrubFirst: true,
+    mayFetch: allow === true && permitted,
+    consent: consentLabel(consent),
+  };
+}
+
 export function buildPrivacyReceipt({
   original = "",
   outbound = null,
@@ -44,8 +57,11 @@ export function buildPrivacyReceipt({
 export function receiptText(receipt) {
   return [
     "Privacy Receipt",
-    `Original, redacted: ${receipt.originalRedacted}`,
-    `Scrubbed outbound: ${receipt.outbound}`,
+    `Fields stripped locally: ${receipt.strippedDetail || "None"}`,
+    `Scrubbed text: ${receipt.originalRedacted || "None"}`,
+    `Sanitized payload: ${receipt.outbound || "None"}`,
+    `SHA-256: ${receipt.digest || "None"}`,
+    `Sent: ${receipt.sent || "No"}`,
     `Consent: ${receipt.consent}`,
     `Peer origin: ${receipt.peerOrigin}`,
     `Key: ${receipt.key}`,

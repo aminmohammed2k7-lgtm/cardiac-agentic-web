@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { convertCalendar, bpgNextDue, vitaminKFoods } from "./reference-data.mjs";
+import { convertCalendar, bpgNextDue, vitaminKFoods, listCardiacCenters } from "./reference-data.mjs";
 
 function mount(id, node) {
   const host = document.getElementById(id);
@@ -35,6 +35,23 @@ function showDue(value) {
   return wrap;
 }
 
+function showCenters(value) {
+  const wrap = document.createElement("div");
+  if (!value?.centers?.length) {
+    wrap.append(line(value?.note || "No centers matched."));
+    return wrap;
+  }
+  for (const center of value.centers) {
+    const row = document.createElement("p");
+    const name = document.createElement("strong");
+    name.textContent = center.name;
+    if (value.lang === "am") name.lang = "am";
+    row.append(name, document.createTextNode(` ${center.city}. ${center.focus}`));
+    wrap.append(row);
+  }
+  wrap.append(line(value.note));
+  return wrap;
+}
 function showFoods(value) {
   const wrap = document.createElement("div");
   if (!value?.foods?.length) {
@@ -70,4 +87,20 @@ if (typeof document !== "undefined") {
     const data = new FormData(event.currentTarget);
     mount("food-out", showFoods(vitaminKFoods({ query: String(data.get("q") || ""), lang: String(data.get("lang") || "en") })));
   });
+  document.getElementById("center-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    mount("center-out", showCenters(listCardiacCenters({
+      city: String(data.get("city") || ""),
+      lang: String(data.get("lang") || "en"),
+    })));
+  });
+  document.getElementById("run-reference")?.addEventListener("click", () => {
+    mount("cal-out", showCalendar(convertCalendar({ gregorian: "2024-09-10" })));
+    mount("bpg-out", showDue(bpgNextDue({ lastInjection: "2024-08-13", asOf: "2024-09-10" })));
+    mount("food-out", showFoods(vitaminKFoods({ query: "gomen", lang: "en" })));
+    mount("center-out", showCenters(listCardiacCenters({ city: "Bahir Dar", lang: "en" })));
+    document.getElementById("try-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
+

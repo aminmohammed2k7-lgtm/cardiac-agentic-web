@@ -19,19 +19,27 @@
     </div>
     <h1>Ethio RHD Reference</h1>
     <p class="lede">This origin is the reference publisher. Origin 1 may ask it one public question after the visitor allows the call. Calendar, 28-day benzathine penicillin dates, vitamin K notes, and follow-up centers are below. The front agent is <code>reference_guide</code>. No patient record is stored. Not a medical device.</p>
+    <p class="mast-action"><button type="button" id="run-reference">Run the four reference reads</button></p>
   </header>
   <main>
     <section class="panel" aria-labelledby="cal-heading">
       <div class="section-head">
         <h2 id="cal-heading">Ethiopian calendar, including Pagume</h2>
-        <p>Origin 1 delegates date questions here. Pagume is the 13th month.</p>
+        <p>Origin 1 computes the patient's next penicillin date locally, including when that date lands in Pagume. This table is the public calendar Origin 2 publishes. A delegated lookup is only the sanitized question, after the visitor allows it.</p>
       </div>
       <div class="table-wrap">
         <table id="ref-calendar">
           <thead>
             <tr><th>Direction</th><th>Gregorian</th><th>Ethiopian</th></tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            <tr><td>Gregorian to Ethiopian</td><td>2024-09-11</td><td>1 Meskerem 2017</td></tr>
+            <tr><td>Gregorian to Ethiopian</td><td>2023-09-12</td><td>1 Meskerem 2016</td></tr>
+            <tr><td>Gregorian to Ethiopian</td><td>2024-09-10</td><td>5 Pagume 2016</td></tr>
+            <tr><td>Gregorian to Ethiopian</td><td>2026-12-11</td><td>2 Tahsas 2019</td></tr>
+            <tr><td>Ethiopian to Gregorian</td><td>2024-09-10</td><td>5 Pagume 2016</td></tr>
+            <tr><td>Ethiopian to Gregorian</td><td>2026-12-11</td><td>2 Tahsas 2019</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -46,7 +54,11 @@
           <thead>
             <tr><th>Last injection</th><th>Checked on</th><th>Next date</th><th>Ethiopian</th><th>Status</th></tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            <tr><td>2024-08-13</td><td>2024-09-10</td><td>2024-09-10</td><td>5 Pagume 2016</td><td>due</td></tr>
+            <tr><td>2026-11-13</td><td>2026-12-11</td><td>2026-12-11</td><td>2 Tahsas 2019</td><td>due</td></tr>
+            <tr><td>2026-01-01</td><td>2026-01-20</td><td>2026-01-29</td><td>21 Tir 2018</td><td>upcoming</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -61,7 +73,17 @@
           <thead>
             <tr><th>Food</th><th>Amharic</th><th>Afaan Oromo</th><th>Vitamin K</th><th>Note</th></tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            <tr><td>Gomen (collard greens)</td><td lang="am" class="am">ጎመን</td><td>Raafuu</td><td class="band band-high">high</td><td>Leafy gomen is rich in vitamin K. On warfarin, keep the portion you already eat steady from week to week. Do not drop it suddenly.</td></tr>
+            <tr><td>Tikil gomen (cabbage)</td><td lang="am" class="am">ጥቅል ጎመን</td><td>Raafuu kaabejii</td><td class="band band-high">high</td><td>Cabbage is another high vitamin K vegetable. A steady weekly habit is safer than large on-and-off plates.</td></tr>
+            <tr><td>Teff injera</td><td lang="am" class="am">የጤፍ እንጀራ</td><td>Buddeena xaafii</td><td class="band band-moderate">moderate</td><td>Injera is the daily staple. Vitamin K is not as high as in gomen, but because people eat it every day, keep the amount familiar rather than doubling it for a few days.</td></tr>
+            <tr><td>Shiro (chickpea stew)</td><td lang="am" class="am">ሽሮ</td><td>Shiroo</td><td class="band band-low">low</td><td>Chickpea shiro is a lower vitamin K stew. It is not a reason to avoid the greens served beside it.</td></tr>
+            <tr><td>Misir wot (lentil stew)</td><td lang="am" class="am">ምስር ወጥ</td><td>Ittoo misiraa</td><td class="band band-low">low</td><td>Lentil stew is a lower vitamin K dish. The greens in a beyaynetu platter change the picture more than the lentils do.</td></tr>
+            <tr><td>Green chili (karia)</td><td lang="am" class="am">አረንጓዴ ቃሪያ</td><td>Qaaraa magariisa</td><td class="band band-moderate">moderate</td><td>A few green chilies add some vitamin K. A sudden large bunch is a bigger change than the usual two or three.</td></tr>
+            <tr><td>Selata (green salad)</td><td lang="am" class="am">ሰላጣ</td><td>Salaaxaa</td><td class="band band-variable">variable</td><td>Lettuce and other leaves drive the vitamin K. Tomato and onion add much less. Keep the leafy part of the salad about the same.</td></tr>
+            <tr><td>Beyaynetu (fasting platter)</td><td lang="am" class="am">በየአይነቱ</td><td>Baayaayinatii</td><td class="band band-variable">variable</td><td>A beyaynetu platter mixes shiro, lentils, cabbage, and sometimes gomen. The greens, not the chickpeas, are the vitamin K change to notice.</td></tr>
+            <tr><td>Buna (coffee)</td><td lang="am" class="am">ቡና</td><td>Buna</td><td class="band band-low">low</td><td>Coffee itself is not a meaningful vitamin K source. This note is not about caffeine, blood pressure, or a safe number of cups.</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -76,7 +98,13 @@
           <thead>
             <tr><th>Center</th><th>Amharic</th><th>City</th><th>Focus</th></tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            <tr><td>Cardiac Center Ethiopia</td><td lang="am" class="am">የኢትዮጵያ የልብ ማዕከል</td><td>Addis Ababa</td><td>Pediatric and adult cardiac follow-up, including rheumatic heart disease</td></tr>
+            <tr><td>Tikur Anbessa Specialized Hospital</td><td lang="am" class="am">ጥቁር አንበሳ ስፔሻላይዝድ ሆስፒታል</td><td>Addis Ababa</td><td>National teaching hospital with cardiac follow-up</td></tr>
+            <tr><td>Tibebe Ghion Specialized Hospital</td><td lang="am" class="am">ጥበብ ግሆን ስፔሻላይዝድ ሆስፒታል</td><td>Bahir Dar</td><td>Teaching hospital cardiac and chronic care follow-up</td></tr>
+            <tr><td>Felege Hiwot Specialized Hospital</td><td lang="am" class="am">ፈለገ ሕይወት ስፔሻላይዝድ ሆስፒታል</td><td>Bahir Dar</td><td>Regional referral hospital with medical follow-up</td></tr>
+            <tr><td>University of Gondar Hospital</td><td lang="am" class="am">የጎንዳር ዩኒቨርሲቲ ሆስፒታል</td><td>Gondar</td><td>University hospital cardiac and rheumatic follow-up</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -115,13 +143,24 @@
           </form>
           <div id="food-out" class="result"></div>
         </article>
+        <article>
+          <h3>Follow-up centers</h3>
+          <form id="center-form">
+            <label>City <input name="city" placeholder="Bahir Dar"></label>
+            <label>Language
+              <select name="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
+            </label>
+            <button type="submit">List centers</button>
+          </form>
+          <div id="center-out" class="result"></div>
+        </article>
       </div>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask Ethio RHD Reference</h2>
       <p><code>reference_guide</code> answers from the tables above. Other agent sites can call this network. It shares only these public reads.</p>
-      <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record. You confirm anything that cannot be undone before it happens.</p>
+      <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record.</p>
       <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -132,6 +171,12 @@
         <div data-ns-slot="settings"></div>
       </div>
     </section>
+    <footer class="site-foot">
+      <a href="./agent-mcp.json">agent-mcp.json</a>
+      <a href="./.well-known/nsdeploy-agent.json">.well-known/nsdeploy-agent.json</a>
+      <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+      <a href="https://cardiac-agentic-origin1.vercel.app/">Partner origin</a>
+    </footer>
   </main>
 </body>
 </html>
