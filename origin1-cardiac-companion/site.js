@@ -1,7 +1,8 @@
 import { App } from "./script.js";
 import { gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
-import { evaluatePeerDelegation } from "./vendor/core-tools/safety-pii-guard.mjs";
+import { evaluatePeerDelegation, scrubPii } from "./vendor/core-tools/safety-pii-guard.mjs";
+import { buildPrivacyReceipt, gatePeerFetch, receiptText } from "./vendor/core-tools/peer-gate.mjs";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -142,18 +143,45 @@ export class AssistantMount {
    */
   static async consent(info) {
     if (info?.kind === "network") {
+      const requestText = info.requestText || "";
+      const profile = App.page.state.profile;
       const decision = evaluatePeerDelegation({
-        request: info.requestText || "",
-        profile: App.page.state.profile,
+        request: requestText,
+        profile,
         peer: PEER,
-        peerStatus: await probeOrigin2(),
       });
-      paintReceipt(decision);
+      const staged = {
+        originalRedacted: scrubPii(requestText, { knownNames: knownNames(profile) }).text,
+        outbound: decision.sanitized,
+        stripped: decision.stripped,
+        consent: "not-asked",
+        message: decision.allow
+          ? "Not asked yet. Nothing has been sent."
+          : decision.message,
+      };
+      renderReceipt(staged);
       if (!decision.allow) {
         const status = document.querySelector("#assistant-status");
         if (status) status.textContent = decision.message;
         return "decline";
       }
+      const answer = AssistantMount.defaultConsent(info);
+      AssistantMount.focusConsentCard();
+      const choice = await answer;
+      AssistantMount.keepFocusInChat();
+      if (choice === "decline") {
+        renderReceipt({ ...staged, consent: "decline", message: "Declined. Nothing was sent." });
+        return choice;
+      }
+      const gated = await contactOrigin2(decision.sanitized || "");
+      const message = gated.reason === "ready"
+        ? "Allowed. Origin 2 answered. This page did not post the sanitized query."
+        : gated.reason === "peer-malformed"
+          ? "Origin 2 returned a malformed manifest. Nothing was sent."
+          : "Origin 2 is unreachable. Nothing was sent.";
+      renderReceipt({ ...staged, consent: "allow", message });
+      if (gated.reason !== "ready") return "decline";
+      return choice;
     }
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
@@ -312,18 +340,10 @@ export class AssistantMount {
   }
 }
 
-// Boot only in a browser. Node tests import this file to check the dialog's words.
-if (typeof window !== "undefined") {
-  try {
-    mountJudgeDemo();
-  } catch (error) {
-    console.error("Judge demo failed", error);
-  }
-  await AssistantMount.start();
-}
-
 const PEER = { origin: "https://ethio-rhd-reference.vercel.app", network: "ethio_rhd_reference" };
 const DIET_REQUEST = "My name is Abebe Bekele. Please call +251911234567. Hospital id TASH-10428. Which Ethiopian foods are high in vitamin K?";
+let pending = null;
+let currentReceipt = null;
 
 const DEMOS = {
   "warfarin-diet": {
@@ -374,28 +394,22 @@ const DEMOS = {
   },
 };
 
+function knownNames(profile) {
+  return [profile?.name, profile?.caregiver].filter(Boolean);
+}
+
 function mountJudgeDemo() {
   const page = App.page;
   fillLocal(page);
-  paintReceipt(evaluatePeerDelegation({
-    request: DIET_REQUEST,
-    profile: page.state.profile,
-    peer: PEER,
-  }));
+  showEmptyReceipt();
   document.querySelectorAll("[data-demo]").forEach((button) => {
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", () => {
       const demo = DEMOS[button.getAttribute("data-demo")];
       if (!demo) return;
       document.querySelectorAll("[data-demo]").forEach((item) => item.setAttribute("aria-pressed", "false"));
       button.setAttribute("aria-pressed", "true");
-      const decision = evaluatePeerDelegation({
-        request: demo.request,
-        profile: page.state.profile,
-        peer: PEER,
-        peerStatus: await probeOrigin2(),
-      });
-      paintReceipt(decision);
-      const detail = demo.detail(decision);
+      stageDemo(page, demo);
+      const detail = demo.detail(pending.decision);
       const box = document.getElementById("demo-result");
       box.hidden = false;
       document.getElementById("demo-kicker").textContent = demo.kicker;
@@ -409,11 +423,138 @@ function mountJudgeDemo() {
         list.append(item);
       }
       const input = document.querySelector("#ns-input");
-      if (input) {
-        input.value = demo.staged;
-        input.focus();
-      }
+      if (input) input.value = demo.staged;
+      document.getElementById("receipt-allow")?.focus();
     });
+  });
+  document.getElementById("receipt-allow")?.addEventListener("click", async () => {
+    if (!pending || pending.consent !== "not-asked") return;
+    if (!pending.decision.allow) {
+      renderReceipt({ ...pending, consent: "allow", message: pending.decision.message });
+      return;
+    }
+    const gated = await contactOrigin2(pending.decision.sanitized || "");
+    const message = gated.reason === "ready"
+      ? "Allowed. Origin 2 answered. This page did not post the sanitized query."
+      : gated.reason === "peer-malformed"
+        ? "Origin 2 returned a malformed manifest. Nothing was sent."
+        : "Origin 2 is unreachable. Nothing was sent.";
+    renderReceipt({ ...pending, consent: "allow", message });
+  });
+  document.getElementById("receipt-decline")?.addEventListener("click", () => {
+    if (!pending || pending.consent !== "not-asked") return;
+    renderReceipt({ ...pending, consent: "decline", message: "Declined. Nothing was sent." });
+  });
+  document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
+}
+
+function stageDemo(page, demo) {
+  const profile = page.state.profile;
+  const decision = evaluatePeerDelegation({
+    request: demo.request,
+    profile,
+    peer: PEER,
+  });
+  pending = {
+    decision,
+    originalRedacted: scrubPii(demo.request, { knownNames: knownNames(profile) }).text,
+    outbound: decision.sanitized,
+    stripped: decision.stripped,
+    consent: "not-asked",
+    message: decision.allow ? "Not asked yet. Nothing has been sent." : decision.message,
+  };
+  renderReceipt(pending);
+}
+
+function showEmptyReceipt() {
+  pending = null;
+  currentReceipt = null;
+  const empty = document.getElementById("receipt-empty");
+  const fields = document.getElementById("receipt-fields");
+  const status = document.getElementById("receipt-status");
+  if (empty) empty.hidden = false;
+  if (fields) {
+    fields.hidden = true;
+    fields.replaceChildren();
+  }
+  if (status) status.textContent = "";
+  for (const id of ["receipt-allow", "receipt-decline", "receipt-copy"]) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = true;
+  }
+}
+
+function renderReceipt(state) {
+  const receipt = buildPrivacyReceipt({
+    original: state.originalRedacted,
+    outbound: state.outbound,
+    consent: state.consent,
+    peerOrigin: PEER.origin,
+    at: new Date().toISOString(),
+    stripped: state.stripped || [],
+  });
+  currentReceipt = receipt;
+  pending = { ...state };
+  const empty = document.getElementById("receipt-empty");
+  const fields = document.getElementById("receipt-fields");
+  const status = document.getElementById("receipt-status");
+  if (empty) empty.hidden = true;
+  if (status) status.textContent = state.message || "";
+  if (fields) {
+    fields.hidden = false;
+    fillDl(fields, [
+      ["Original, redacted", receipt.originalRedacted],
+      ["Scrubbed outbound", receipt.outbound],
+      ["Consent", receipt.consent],
+      ["Peer origin", receipt.peerOrigin],
+      ["Key", receipt.key],
+      ["Timestamp", receipt.timestamp],
+    ]);
+  }
+  fillDl(document.getElementById("scrub-fields"), [
+    ["Front agent", "care_front_agent"],
+    ["Fields stripped locally", state.stripped?.length ? state.stripped.join(", ") : "None"],
+    ["Scrubbed outbound", receipt.outbound],
+    ["Consent", receipt.consent],
+    ["Key", receipt.key],
+  ]);
+  const open = state.consent === "not-asked";
+  const allow = document.getElementById("receipt-allow");
+  const decline = document.getElementById("receipt-decline");
+  const copy = document.getElementById("receipt-copy");
+  if (allow) allow.disabled = !open;
+  if (decline) decline.disabled = !open;
+  if (copy) copy.disabled = false;
+}
+
+async function copyReceipt() {
+  if (!currentReceipt) return;
+  const text = receiptText(currentReceipt);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  const status = document.getElementById("receipt-status");
+  if (status) status.textContent = "Receipt copied. No key was included.";
+}
+
+async function contactOrigin2(outbound) {
+  return gatePeerFetch({
+    consent: "allow",
+    url: `${PEER.origin}/agent-manifest.json`,
+    allowedPeers: [PEER.origin],
+    fetchImpl: globalThis.fetch.bind(globalThis),
+    chain: [],
+    maxDepth: 1,
+    outbound,
+    slyData: {},
+    allowedSlyKeys: [],
   });
 }
 
@@ -431,42 +572,6 @@ function fillLocal(page) {
   ]);
 }
 
-function paintReceipt(decision) {
-  const stripped = decision.stripped.length ? decision.stripped.join(", ") : "None";
-  const sanitized = decision.sanitized == null || decision.sanitized === "" ? "None" : decision.sanitized;
-  const status = document.getElementById("receipt-status");
-  if (status) status.textContent = decision.message;
-  fillDl(document.getElementById("receipt-fields"), [
-    ["Fields stripped locally", stripped],
-    ["Sanitized query", sanitized],
-    ["Sent to Origin 2", "No"],
-  ]);
-  fillDl(document.getElementById("scrub-fields"), [
-    ["Front agent", "care_front_agent"],
-    ["Fields stripped locally", stripped],
-    ["Sanitized query", sanitized],
-    ["Sent to Origin 2", "No"],
-    ["Stop reason", decision.reason],
-  ]);
-}
-
-async function probeOrigin2() {
-  try {
-    const response = await fetch("https://ethio-rhd-reference.vercel.app/agent-manifest.json", {
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!response.ok) return { ok: false, malformed: false };
-    const body = await response.json();
-    const entry = body?.networks?.[0];
-    if (!entry || entry.name !== "ethio_rhd_reference" || entry.front_man !== "reference_guide") {
-      return { ok: false, malformed: true };
-    }
-    return { ok: true, malformed: false };
-  } catch {
-    return { ok: false, malformed: false };
-  }
-}
-
 function fillDl(host, rows) {
   if (!host) return;
   host.replaceChildren();
@@ -480,4 +585,14 @@ function fillDl(host, rows) {
     wrap.append(term, detail);
     host.append(wrap);
   }
+}
+
+// Boot only in a browser. Node tests import this file to check the dialog's words.
+if (typeof window !== "undefined") {
+  try {
+    mountJudgeDemo();
+  } catch (error) {
+    console.error("Judge demo failed", error);
+  }
+  await AssistantMount.start();
 }

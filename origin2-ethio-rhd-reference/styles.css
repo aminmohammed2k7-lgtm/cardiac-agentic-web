@@ -12,7 +12,7 @@
   --forest: #1b4336;
   --terracotta: #8c3b2a;
   --clay: #f8e6dc;
-  --muted: #6f655c;
+  --muted: #3f3832;
   --sans: "Avenir Next", "Segoe UI", "Noto Sans Ethiopic", sans-serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Sans Ethiopic", serif;
   font-family: var(--serif);
@@ -25,7 +25,7 @@ body {
   line-height: 1.5;
 }
 button, [role="button"] { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .mast, main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 .mast { padding: 28px 0 8px; }
 .mast-row {
@@ -63,6 +63,7 @@ button, [role="button"] { cursor: pointer; }
   color: var(--forest);
   font-family: var(--sans);
   font-size: 0.92rem;
+  text-decoration-thickness: 1px;
 }
 h1 {
   font-weight: 560;

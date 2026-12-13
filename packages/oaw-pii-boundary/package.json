@@ -1,0 +1,11 @@
+{
+  "name": "oaw-pii-boundary",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Zero-dependency scrub for text delegated to another Open Agentic Web origin.",
+  "exports": "./index.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

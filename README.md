@@ -59,14 +59,43 @@ Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`et
 ## Layout
 
 ```text
+packages/oaw-pii-boundary/    MIT scrub for delegated request text (Section 5)
 packages/core-tools/          ethiopian-calendar, bpg-adherence, vitk-ethiopia, safety-pii-guard
 origin1-cardiac-companion/    private workspace, cardiac_companion.hocon, runtime/
 origin2-ethio-rhd-reference/  public peer, ethio_rhd_reference.hocon, runtime/
 tools/agentify-website/       Cognizant build_network.mjs and templates
-test/mesh.test.mjs            node --test, no API key
+test/                         node --test, no API key, no network
 ```
 
 Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.network.json`, `agent-mcp.json`, `.well-known/`, or `bridge/action-bridge.html`.
+
+## Reusable community tool
+
+[packages/oaw-pii-boundary](packages/oaw-pii-boundary) is a zero-dependency MIT module for scrubbing text before a cross-origin delegation (MVP Profile 0.3 Section 5). It exports `scrubText`, `findIdentifiers`, and `redactAndReport`. Usage is in [packages/oaw-pii-boundary/README.md](packages/oaw-pii-boundary/README.md). The deployed origins keep their own copy of the same rules in `vendor/core-tools/safety-pii-guard.mjs`.
+
+## Verify interoperability
+
+These do not need a network connection or an API key:
+
+```bash
+npm test
+npm run check
+```
+
+To read both live origins the way a calling browser would, including CORS headers:
+
+```bash
+npm run check:partners
+```
+
+That script runs, in order:
+
+```bash
+node tools/agentify-website/scripts/check_partner.mjs https://ethio-rhd-reference.vercel.app/ethio_rhd_reference --origin https://cardiac-agentic-origin1.vercel.app
+node tools/agentify-website/scripts/check_partner.mjs https://cardiac-agentic-origin1.vercel.app/cardiac_companion --origin https://ethio-rhd-reference.vercel.app
+```
+
+`npm test` does not call these URLs.
 
 ## Built for this challenge vs vendored Cognizant runtime
 

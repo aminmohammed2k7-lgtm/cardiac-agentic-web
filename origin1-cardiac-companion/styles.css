@@ -12,7 +12,7 @@
   --forest: #1b4336;
   --terracotta: #8c3b2a;
   --clay: #f6e4d8;
-  --muted: #6f655c;
+  --muted: #3f3832;
   --sans: "Avenir Next", "Segoe UI", "Noto Sans Ethiopic", sans-serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Sans Ethiopic", serif;
   font-family: var(--serif);
@@ -25,7 +25,7 @@ body {
   line-height: 1.5;
 }
 button, [role="button"] { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .mast, main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 .mast { padding: 28px 0 8px; }
 .mast-row {
@@ -60,9 +60,10 @@ button, [role="button"] { cursor: pointer; }
 .badge-quiet { border-color: var(--line); color: var(--muted); }
 .peer-link {
   margin-left: auto;
-  color: var(--terracotta);
+  color: #7c2f24;
   font-family: var(--sans);
   font-size: 0.92rem;
+  text-decoration-thickness: 1px;
 }
 h1 {
   font-weight: 560;
@@ -100,8 +101,23 @@ h3 { font-size: 1.05rem; font-weight: 560; }
 .demo-row, .split { display: flex; flex-wrap: wrap; gap: 12px; }
 .split > article { flex: 1 1 280px; }
 .scrub-card { background: var(--clay); border-color: #e7cbbd; }
-.receipt { margin-top: 12px; }
+.demo-list { display: grid; gap: 12px; }
+.demo-item {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.demo-item p { margin: 0; }
+.receipt { margin-top: 16px; }
 .receipt dd { white-space: pre-wrap; }
+.receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.button-quiet {
+  background: transparent;
+  color: var(--forest);
+  border: 1px solid var(--forest);
+}
+button:disabled { cursor: not-allowed; opacity: 0.55; }
 .demo-result { margin-top: 14px; background: #f7f3ea; border-radius: 12px; padding: 14px 16px; }
 .demo-result ul { margin: 8px 0 0; padding-left: 1.1rem; }
 .demo-result li { margin: 4px 0; }
@@ -141,4 +157,5 @@ dialog.confirm-log::backdrop { background: rgba(34, 28, 22, 0.35); }
 @media (max-width: 720px) {
   .peer-link { margin-left: 0; }
   .assistant-panels { grid-template-columns: 1fr; }
+  .demo-item { grid-template-columns: 1fr; }
 }
