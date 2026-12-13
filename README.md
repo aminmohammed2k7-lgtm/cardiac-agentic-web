@@ -149,11 +149,14 @@ These do not need a network connection or an API key:
 
 ```bash
 npm test
+npm run lint
+npm run typecheck
+npm run build
 npm run check
 npm run section6
 ```
 
-`npm run section6` is the one-command Section 6 runner (`node --test test/section6.test.mjs`). It checks consent before contact, key isolation, empty `sly_data`, a denied origin, a malformed peer, and the hop limit.
+`npm run lint` rejects an em dash or an en dash outside `runtime/` and parses first-party JavaScript with `node --check`. `npm run typecheck` is that same parse: this repository has no TypeScript. `npm run build` regenerates both network files. `npm run section6` is the one-command Section 6 runner (`node --test test/section6.test.mjs`). It checks consent before contact, key isolation, empty `sly_data`, a denied origin, a malformed peer, and the hop limit.
 
 To read both live origins the way a calling browser would, including CORS headers:
 

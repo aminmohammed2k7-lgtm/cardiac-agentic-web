@@ -93,7 +93,7 @@ button, [role="button"] { cursor: pointer; }
 }
 .site-foot p { margin: 0; }
 h1 {
-  font-weight: 560;
+  font-weight: 600;
   font-size: clamp(2.4rem, 5vw, 3.6rem);
   letter-spacing: -0.03em;
   line-height: 1.05;
@@ -115,8 +115,8 @@ main { display: grid; gap: 16px; padding-bottom: 48px; }
 .section-head h2, .panel > h2, article h2, article h3 { margin: 0 0 6px; }
 .section-head p, .assistant > p { margin: 0; color: var(--ink); }
 .section-head { margin-bottom: 14px; }
-h2 { font-size: 1.35rem; font-weight: 560; letter-spacing: -0.02em; }
-h3 { font-size: 1.05rem; font-weight: 560; }
+h2 { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+h3 { font-size: 1.05rem; font-weight: 600; }
 .kicker {
   margin: 0 0 4px;
   font-family: var(--sans);

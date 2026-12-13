@@ -40,6 +40,12 @@ test("Origin 1 language packs share the same keys", () => {
   const html = readFileSync(path.join(root, "origin1-cardiac-companion/index.html"), "utf8");
   assert.match(html, /name, caregiver, phone, and hospital ID/);
   assert.match(html, /Zero-key demos ready/);
+  assert.match(html, /Your next injection, 12-month record, and clinic card stay in this browser/);
+  assert.notEqual(STRINGS.am.badgeReady, STRINGS.en.badgeReady);
+  assert.notEqual(STRINGS.om.badgeReady, STRINGS.en.badgeReady);
+  const origin2 = readFileSync(path.join(root, "origin2-ethio-rhd-reference/index.html"), "utf8");
+  assert.match(origin2, /aria-labelledby="cal-heading"/);
+  assert.match(origin2, /<th scope="col">/);
   assert.equal(html.includes('aria-disabled="true"'), false);
   assert.match(html, /id="receipt-allow"[^>]*disabled/);
   assert.match(html, /id="patient-workspace"/);
