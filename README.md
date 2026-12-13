@@ -103,7 +103,31 @@ Origin 2, public reference:
 
 ## Screenshots and walkthrough
 
-Screenshots of the live pages, and a narrated walkthrough under 2 minutes, are pending. They are not included here because a recording of the real pages has not been published. Do not treat a placeholder as a demo video.
+The GitHub repository returned HTTP 200 on 2026-12-13, so the source is public. Screenshots of the live pages, and a narrated walkthrough under 2 minutes, are still pending. The walkthrough has to be narrated by the entrant, with no AI voice or avatar, so it is not generated here. Do not treat a missing link as a published video. Otari is one BYOK provider in the manifest. A sentence of Otari feedback belongs with that recording, not in a placeholder.
+
+## How the two origins connect
+
+```text
+Origin 1 Cardiac Companion (private page)
+  care_front_agent
+    adherence_specialist
+    privacy_safety_guard
+    website tools: schedule, adherence, clinic card, log
+  oaw-pii-boundary scrubs every live peer question
+        |
+        | visitor Allow, then one hop
+        v
+Origin 2 Ethio RHD Reference (public)
+  reference_guide
+    reference_librarian
+    four read-only bridge actions
+```
+
+Identity stays in the page for the visitor. Website tool results and the Origin 2 payload omit the name, caregiver, phone, and hospital ID. The link protocol does not enforce that scrub. The code does.
+
+## Community packages
+
+`oaw-pii-boundary`, `oaw-ethiopian-calendar`, and `oaw-privacy-receipt` are MIT modules in `packages/`. They are not on the npm registry. No npm credentials are stored in this repo, so this README does not invent an npm URL. Clone the repository and import the folder.
 
 ## Verify interoperability
 

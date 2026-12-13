@@ -43,7 +43,15 @@ test("Origin 1 language packs share the same keys", () => {
   assert.match(html, /packages\/oaw-pii-boundary/);
   assert.match(html, /packages\/oaw-ethiopian-calendar/);
   assert.match(html, /packages\/oaw-privacy-receipt/);
+  assert.match(html, /Local clinic record/);
+  assert.match(html, /\+251 900 000 000 \(demo\)/);
+  assert.match(html, /class="demo-primary"/);
+  assert.match(html, /Showing latest 6 of 13 injections/);
+  assert.match(html, /id="log-overdue"/);
   assert.match(html, /id="section6-run"/);
+  assert.match(html, /malformed manifest/);
+  assert.equal(html.includes("npm publication is pending"), false);
+  assert.equal(html.includes("+251911234567"), false);
   assert.equal(html.includes("Assistant loading"), false);
 });
 

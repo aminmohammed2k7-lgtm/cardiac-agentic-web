@@ -22,7 +22,7 @@
       <span class="badge badge-quiet">Private</span>
       <span id="mount-badge" class="badge badge-quiet" data-state="ready">Zero-key demos ready</span>
       <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
         <button type="button" data-lang="am" lang="am" aria-pressed="false">አማርኛ</button>
         <button type="button" data-lang="om" lang="om" aria-pressed="false">Afaan Oromo</button>
       </div>
@@ -30,7 +30,7 @@
     </div>
     <h1>Cardiac Companion</h1>
     <p class="lede" data-i18n="lede">Your injection log, 12-month adherence, and clinic card stay in this browser, never sent to Origin 2, and shared only with an LLM provider if you connect a BYOK key below. A question for Origin 2 is sent only after you allow it, and only after the name, caregiver, phone, and hospital ID are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.</p>
-    <p class="sample" data-i18n="sampleBanner">Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428. This log is an example on this browser, not a hospital record.</p>
+    <p class="sample" data-i18n="sampleBanner">Sample patient on this browser, not a hospital record: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428, phone +251 900 000 000 (demo).</p>
   </header>
   <main>
     <section class="panel" aria-labelledby="demo-heading">
@@ -40,7 +40,7 @@
       </div>
       <div class="demo-list">
         <div class="demo-item">
-          <button type="button" data-demo="warfarin-diet" data-i18n="demoDiet">Warfarin Diet Check</button>
+          <button type="button" class="demo-primary" data-demo="warfarin-diet" data-i18n="demoDiet">Warfarin Diet Check</button>
           <p data-i18n="demoDietProof">Proves a vitamin K question keeps the name, caregiver, phone, and hospital ID on this device.</p>
         </div>
         <div class="demo-item">
@@ -58,7 +58,7 @@
         <p id="demo-note"></p>
         <ul id="demo-lines"></ul>
       </div>
-      <article class="receipt" id="privacy-receipt" aria-labelledby="receipt-heading">
+      <article class="receipt is-idle" id="privacy-receipt" aria-labelledby="receipt-heading">
         <h3 id="receipt-heading" data-i18n="receiptTitle">Privacy Receipt</h3>
         <p id="receipt-empty" data-i18n="receiptEmpty">No cross-origin call yet. Allow, Decline, and Copy stay off until a demo prepares a call.</p>
         <p id="receipt-status" role="status"></p>
@@ -74,19 +74,16 @@
     <section class="panel" aria-labelledby="privacy-heading">
       <div class="section-head">
         <h2 id="privacy-heading" data-i18n="privacyHeading">Privacy Boundary Inspector</h2>
-        <p data-i18n="privacyIntro">care_front_agent is instructed to leave the name, caregiver, phone, and hospital ID out of a partner request, and to ask privacy_safety_guard first. Every real call to Origin 2 is scrubbed by the oaw-pii-boundary package before it is sent. The link protocol does not enforce that scrub.</p>
+        <p data-i18n="privacyIntro">care_front_agent is instructed to leave the name, caregiver, phone, and hospital ID out of a partner request, and to ask privacy_safety_guard first. Every live cross-origin question is scrubbed by oaw-pii-boundary before it is sent, not only the three judge demos. Website tool results also omit those four fields. The link protocol does not enforce that scrub.</p>
       </div>
       <div class="split">
         <article>
-          <h3 data-i18n="staysHere">Stays on this device</h3>
+          <h3 data-i18n="staysHere">Local clinic record (excluded from Origin 2 and LLM tool reads)</h3>
           <dl id="local-fields">
             <div class="pair"><dt>Name<span class="sep">: </span></dt><dd>Abebe Bekele</dd></div>
             <div class="pair"><dt>Caregiver<span class="sep">: </span></dt><dd>Almaz Tadesse</dd></div>
-            <div class="pair"><dt>Phone<span class="sep">: </span></dt><dd>+251911234567</dd></div>
+            <div class="pair"><dt>Phone<span class="sep">: </span></dt><dd>+251 900 000 000 (demo)</dd></div>
             <div class="pair"><dt>Hospital ID<span class="sep">: </span></dt><dd>TASH-10428</dd></div>
-            <div class="pair"><dt>Injections stored here<span class="sep">: </span></dt><dd>13</dd></div>
-            <div class="pair"><dt>Next penicillin date<span class="sep">: </span></dt><dd>2026-12-31 (22 Tahsas 2019)</dd></div>
-            <div class="pair"><dt>12-month adherence<span class="sep">: </span></dt><dd>100% adherent</dd></div>
           </dl>
         </article>
         <article class="scrub-card">
@@ -114,9 +111,11 @@
         <p class="stat" id="adherence-pct">100%</p>
         <p id="adherence-class">adherent</p>
         <p id="received-expected">13 / 13</p>
+        <p id="adherence-flags"></p>
       </article>
       <article>
         <h2 data-i18n="recentLog">Recent log</h2>
+        <p id="log-caption">Showing latest 6 of 13 injections (13 twenty-eight-day cycles = 364 days).</p>
         <ul id="injection-list">
           <li>2026-12-03 · 24 Hidar 2019</li>
           <li>2026-11-05 · 26 Tikimt 2019</li>
@@ -125,6 +124,12 @@
           <li>2026-08-13 · 7 Nehase 2018</li>
           <li>2026-07-16 · 9 Hamle 2018</li>
         </ul>
+        <p class="log-actions">
+          <button type="button" id="log-toggle">Show all injections</button>
+          <button type="button" id="log-overdue" class="button-quiet" data-i18n="logOverdue">Load overdue sample</button>
+          <button type="button" id="log-restore" class="button-quiet" data-i18n="logRestore">Restore the 13-dose sample</button>
+          <button type="button" id="log-undo" class="button-quiet" data-i18n="logUndo">Remove last injection</button>
+        </p>
         <form id="log-form">
           <label><span data-i18n="injectionDate">Injection date</span> <input name="date" type="date" required></label>
           <button type="submit" data-i18n="logInjection">Log injection</button>
@@ -139,8 +144,9 @@
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading" data-i18n="assistantHeading">Ask Cardiac Companion</h2>
       <p data-i18n="assistantBody">care_front_agent can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.</p>
-      <p class="assistant-note" data-i18n="assistantNote">Chat text goes to the LLM provider only if you connect a BYOK key below. The injection log is not sent to Origin 2. You confirm a logged injection before it is saved.</p>
+      <p class="assistant-note" data-i18n="assistantNote">Chat text goes to the LLM provider only if you connect a BYOK key below. Website tool reads leave out the name, caregiver, phone, and hospital ID. The injection log is not sent to Origin 2. You confirm a logged injection before it is saved.</p>
       <p id="assistant-status" role="status">Zero-key demos are ready on this page. A model key is optional.</p>
+      <p id="assistant-diagnostic" role="status"></p>
       <p><button type="button" id="assistant-retry" data-i18n="assistantRetry" hidden>Try the assistant again</button></p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -154,16 +160,24 @@
     <section class="panel" aria-labelledby="community-heading">
       <div class="section-head">
         <h2 id="community-heading">Community packages and MVP 0.3 checks</h2>
-        <p>These three modules are in this repository. npm publication is pending, so the links go to the GitHub folders. The check below reads public manifests only. It sends no patient text and no model key.</p>
+        <p>These three modules are in this public GitHub repository. They are not on the npm registry. This project has no npm credentials, so the page does not invent an npm link. Install from the folders below.</p>
       </div>
       <ul class="package-links">
         <li><a href="https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web/tree/main/packages/oaw-pii-boundary">oaw-pii-boundary</a></li>
         <li><a href="https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web/tree/main/packages/oaw-ethiopian-calendar">oaw-ethiopian-calendar</a></li>
         <li><a href="https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web/tree/main/packages/oaw-privacy-receipt">oaw-privacy-receipt</a></li>
       </ul>
-      <p><button type="button" id="section6-run">Run Section 6 self-check</button></p>
-      <p id="section6-status" role="status">Not run yet.</p>
-      <ul id="section6-results" aria-live="polite"></ul>
+      <p><button type="button" id="section6-run">Run all 7 Section 6 checks</button></p>
+      <p id="section6-status" role="status">Checks 1 to 3 run on load. Checks 4 to 7 wait for the button.</p>
+      <ol id="section6-results" aria-live="polite">
+        <li>1. Pending. Both HTTPS manifests, network files, CORS, and the Origin 2 bridge. (Read-only reachability)</li>
+        <li>2. Pending. Default router and BYOK path in the manifest. No model call. (BYOK optional)</li>
+        <li>3. Pending. Local site action plus static agent-mcp metadata. (Read-only)</li>
+        <li>4. Pending. Consented named peer load. (Click to verify)</li>
+        <li>5. Pending. User key isolation. (Click to verify. No real key.)</li>
+        <li>6. Pending. sly_data stays off the peer hop. (Click to verify)</li>
+        <li>7. Pending. Denied origin, repeated hop, over-budget call, and malformed manifest. (Click to verify)</li>
+      </ol>
     </section>
     <footer class="site-foot">
       <a href="./agent-manifest.json">agent-manifest.json</a>
@@ -176,18 +190,30 @@
   </main>
   <script>
     window.__assistantBoot = { done: false };
+    window.addEventListener("error", function (event) {
+      if (window.__assistantBoot.done) return;
+      var box = document.getElementById("assistant-diagnostic");
+      var message = event && event.message ? event.message : "script error";
+      if (box) box.textContent = "Assistant did not start: " + message;
+      var retry = document.getElementById("assistant-retry");
+      if (retry) retry.hidden = false;
+    });
+    window.addEventListener("unhandledrejection", function (event) {
+      if (window.__assistantBoot.done) return;
+      var reason = event && event.reason;
+      var message = reason && reason.message ? reason.message : "unhandled rejection";
+      var box = document.getElementById("assistant-diagnostic");
+      if (box && !box.textContent) box.textContent = "Assistant did not start: " + message;
+    });
     setTimeout(function () {
       if (window.__assistantBoot.done) return;
       var status = document.getElementById("assistant-status");
       var retry = document.getElementById("assistant-retry");
-      var badge = document.getElementById("mount-badge");
-      if (status && !window.__assistantBoot.done) status.textContent = "The assistant did not finish loading. Zero-key demos still work.";
+      var box = document.getElementById("assistant-diagnostic");
+      if (status) status.textContent = "The assistant is still loading the chat and model settings.";
+      if (box && !box.textContent) box.textContent = "If the chat box is still empty, the browser blocked a module. The console has the error.";
       if (retry) retry.hidden = false;
-      if (badge) {
-        badge.textContent = "BYOK assistant unavailable";
-        badge.dataset.state = "page-only";
-      }
-    }, 8000);
+    }, 20000);
   </script>
 </body>
 </html>

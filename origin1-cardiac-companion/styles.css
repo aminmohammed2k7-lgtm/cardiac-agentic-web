@@ -128,7 +128,25 @@ h3 { font-size: 1.05rem; font-weight: 560; }
 .demo-item p { margin: 0; }
 .receipt { margin-top: 16px; }
 .receipt dd { white-space: pre-wrap; }
+button.demo-primary {
+  font-size: 1.05rem;
+  min-height: 52px;
+  padding: 0 22px;
+  box-shadow: 0 8px 20px rgba(27, 67, 54, 0.18);
+}
+.receipt.is-idle {
+  background: transparent;
+}
+.receipt.is-idle .receipt-actions button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
 .receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#log-caption, #adherence-flags { color: var(--muted); font-family: var(--sans); font-size: 0.92rem; }
+.log-actions, .check-matrix { display: flex; flex-wrap: wrap; gap: 8px; }
+#section6-results { margin: 8px 0 0; padding-left: 1.2rem; }
+#section6-results li { margin: 6px 0; }
 .button-quiet {
   background: transparent;
   color: var(--forest);
@@ -202,4 +220,10 @@ dialog.confirm-log::backdrop { background: rgba(34, 28, 22, 0.35); }
   .peer-link { margin-left: 0; }
   .assistant-panels { grid-template-columns: 1fr; }
   .demo-item { grid-template-columns: 1fr; }
+}
+@media (max-width: 400px) {
+  .mast, main, .site-foot, .spec-foot { width: min(1120px, calc(100% - 16px)); }
+  .demo-list button, .log-actions button, .receipt-actions button, #log-form button { width: 100%; }
+  .stat { font-size: 1.45rem; }
+  .lang-switch button { min-height: 44px; }
 }

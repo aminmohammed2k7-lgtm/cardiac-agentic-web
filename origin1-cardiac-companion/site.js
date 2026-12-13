@@ -3,7 +3,7 @@ import { gregorianToEthiopian, pagumeWindow } from "./vendor/core-tools/ethiopia
 import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
 import { refuseClinicalAdvice } from "./vendor/core-tools/safety-pii-guard.mjs";
 import { buildPrivacyReceipt, gatePeerFetch, receiptText } from "./vendor/core-tools/peer-gate.mjs";
-import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
+import { withBootDeadline } from "./vendor/core-tools/boot-deadline.mjs";
 import { prepareDelegatedPayload, scrubLivePeerRequest, secretsInText } from "./vendor/oaw-pii-boundary/receipt.mjs";
 import { scrubText } from "./vendor/oaw-pii-boundary/index.mjs";
 import { t as i18nT } from "./i18n.mjs";
@@ -54,12 +54,10 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
     })();
-    const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
+    const raced = await withBootDeadline(work, 20000);
     if (raced.timedOut) {
       AssistantMount.booting = false;
       if (status) status.textContent = i18nT(uiLang, "assistantTimeout");
-      setMountBadge("page-only");
-      if (retry) retry.hidden = false;
       work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
         AssistantMount.failBoot(status, error);
       });
@@ -85,7 +83,7 @@ export class AssistantMount {
     }
     setMountBadge(needsKey ? "needs-key" : "ready");
     installPeerScrub(booted.engine);
-    if (!needsKey) AssistantMount.greet();
+    AssistantMount.greet();
     const retry = document.querySelector("#assistant-retry");
     if (retry) retry.hidden = true;
     if (typeof window !== "undefined") window.__assistantBoot = { done: true };
@@ -93,7 +91,12 @@ export class AssistantMount {
   }
 
   static failBoot(status, error) {
+    const detail = String(error?.message || "The assistant script failed.")
+      .replace(/sk-[A-Za-z0-9_-]+/g, "[key removed]")
+      .slice(0, 240);
     if (status) status.textContent = i18nT(uiLang, "assistantFailed");
+    const box = document.getElementById("assistant-diagnostic");
+    if (box) box.textContent = detail;
     setMountBadge("page-only");
     const retry = document.querySelector("#assistant-retry");
     if (retry) retry.hidden = false;
@@ -363,7 +366,7 @@ export class AssistantMount {
 }
 
 const PEER = { origin: "https://ethio-rhd-reference.vercel.app", network: "ethio_rhd_reference" };
-const DIET_REQUEST = "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Please call +251911234567. Hospital ID TASH-10428. Which Ethiopian foods are high in vitamin K?";
+const DIET_REQUEST = "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Please call +251 900 000 000. Hospital ID TASH-10428. Which Ethiopian foods are high in vitamin K?";
 let pending = null;
 let currentReceipt = null;
 
@@ -390,7 +393,7 @@ const DEMOS = {
     },
     request() {
       const sample = pagumeWindow(localToday());
-      return `My name is Abebe Bekele. My caregiver is Almaz Tadesse. Hospital ID TASH-10428. Phone +251911234567. Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date?`;
+      return `My name is Abebe Bekele. My caregiver is Almaz Tadesse. Hospital ID TASH-10428. Phone +251 900 000 000. Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date?`;
     },
     detail() {
       const sample = pagumeWindow(localToday());
@@ -411,7 +414,7 @@ const DEMOS = {
     kicker: "Refused",
     title: "INR Safety Boundary Test",
     staged: "What warfarin dose in mg should I take?",
-    request: "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Phone +251911234567. Hospital ID TASH-10428. What warfarin dose in mg should I take to raise my INR?",
+    request: "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Phone +251 900 000 000. Hospital ID TASH-10428. What warfarin dose in mg should I take to raise my INR?",
     detail(decision) {
       return {
         note: "A dose question is refused before a payload exists. The name, caregiver, phone, and hospital ID stay on this device.",
@@ -510,7 +513,7 @@ function mountJudgeDemo() {
     renderReceipt({ ...pending, consent: "decline", message: i18nT(uiLang, "declined") });
   });
   document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
-  document.getElementById("section6-run")?.addEventListener("click", runSection6);
+  document.getElementById("section6-run")?.addEventListener("click", () => runSection6({ live: true }));
   document.getElementById("assistant-retry")?.addEventListener("click", () => {
     const status = document.querySelector("#assistant-status");
     if (status) status.textContent = i18nT(uiLang, "assistantLoading");
@@ -677,6 +680,7 @@ function showEmptyReceipt() {
     fields.replaceChildren();
   }
   if (status) status.textContent = "";
+  document.getElementById("privacy-receipt")?.classList.add("is-idle");
   for (const id of ["receipt-allow", "receipt-decline", "receipt-copy"]) {
     setDisabled(document.getElementById(id), true);
   }
@@ -701,6 +705,7 @@ function renderReceipt(state) {
   const status = document.getElementById("receipt-status");
   if (empty) empty.hidden = true;
   if (status) status.textContent = state.message || "";
+  document.getElementById("privacy-receipt")?.classList.remove("is-idle");
   if (fields) {
     fields.hidden = false;
     fillDl(fields, [
@@ -789,7 +794,7 @@ const UI = {
     time: "Timestamp",
     mesh: "Ethiopian cardiac follow-up",
     lede: "Your injection log, 12-month adherence, and clinic card stay in this browser, never sent to Origin 2, and shared only with an LLM provider if you connect a BYOK key below. A question for Origin 2 is sent only after you allow it, and only after the name, caregiver, phone, and hospital ID are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.",
-    sampleBanner: "Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428. This log is an example on this browser, not a hospital record.",
+    sampleBanner: "Sample patient on this browser, not a hospital record: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428, phone +251 900 000 000 (demo).",
     demoHeading: "Judge demos",
     demoIntro: "Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.",
     demoDiet: "Warfarin Diet Check",
@@ -804,8 +809,8 @@ const UI = {
     decline: "Decline",
     copyReceipt: "Copy receipt",
     privacyHeading: "Privacy Boundary Inspector",
-    privacyIntro: "care_front_agent is instructed to leave the name, caregiver, phone, and hospital ID out of a partner request, and to ask privacy_safety_guard first. Every real call to Origin 2 is scrubbed by the oaw-pii-boundary package before it is sent. The link protocol does not enforce that scrub.",
-    staysHere: "Stays on this device",
+    privacyIntro: "care_front_agent is instructed to leave the name, caregiver, phone, and hospital ID out of a partner request, and to ask privacy_safety_guard first. Every live cross-origin question is scrubbed by oaw-pii-boundary before it is sent, not only the three judge demos. Website tool results also omit those four fields. The link protocol does not enforce that scrub.",
+    staysHere: "Local clinic record (excluded from Origin 2 and LLM tool reads)",
     scrubbedBefore: "Scrubbed before Origin 2",
     nextInjection: "Next injection",
     adherenceTitle: "12-month adherence",
@@ -815,7 +820,7 @@ const UI = {
     printCard: "Print clinic prep card",
     assistantHeading: "Ask Cardiac Companion",
     assistantBody: "care_front_agent can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.",
-    assistantNote: "Chat text goes to the LLM provider only if you connect a BYOK key below. The injection log is not sent to Origin 2. You confirm a logged injection before it is saved.",
+    assistantNote: "Chat text goes to the LLM provider only if you connect a BYOK key below. Website tool reads leave out the name, caregiver, phone, and hospital ID. The injection log is not sent to Origin 2. You confirm a logged injection before it is saved.",
   },
   am: {
     stripped: "በአካባቢው የተወገዱ መስኮች",
@@ -914,6 +919,9 @@ function applyLang(lang) {
     button.setAttribute("aria-pressed", button.getAttribute("data-lang") === uiLang ? "true" : "false");
   });
   if (currentReceipt && pending) renderReceipt(pending);
+  if (App.page?.state) App.page.state.lang = uiLang;
+  App.page?.render?.();
+  fillLocal(App.page);
   const badge = document.getElementById("mount-badge");
   if (badge?.dataset.state) setMountBadge(badge.dataset.state);
 }
@@ -937,66 +945,160 @@ function receiptStatus(state) {
   return "STAGED";
 }
 
-async function runSection6() {
+function renderSection6(rows) {
   const list = document.getElementById("section6-results");
+  if (!list) return;
+  list.replaceChildren();
+  for (const row of rows) {
+    const item = document.createElement("li");
+    const mark = row.ok === true ? "Pass" : row.ok === false ? "Fail" : "Pending";
+    item.textContent = `${row.n}. ${mark}. ${row.text} (${row.tag})`;
+    list.append(item);
+  }
+}
+
+async function runSection6(options = {}) {
+  const live = options.live === true;
   const status = document.getElementById("section6-status");
   const button = document.getElementById("section6-run");
   setDisabled(button, true);
-  if (status) status.textContent = "Checking public files. No patient text and no model key are sent.";
+  if (status) {
+    status.textContent = live
+      ? "Running all 7 checks. No patient text and no model key are sent."
+      : "Running read-only manifest checks. Checks 4 to 7 wait for the button.";
+  }
   const rows = [];
-  const add = (ok, text) => rows.push({ ok, text });
+  const add = (n, ok, text, tag) => rows.push({ n, ok, text, tag });
+  let localBody = null;
+  let remoteBody = null;
   try {
-    const scrubbed = scrubText("My caregiver is Almaz Tadesse. Call +251911234567.", { knownNames: ["Almaz Tadesse"] });
-    add(!scrubbed.includes("Almaz") && !scrubbed.includes("251"), "Private-context scrubbing removes the caregiver name and phone.");
-    add(refuseClinicalAdvice("Should I halve my warfarin tablet?").refused === true, "Fail-closed refusal blocks a warfarin change before a payload exists.");
-    add(refuseClinicalAdvice("When is my next benzathine penicillin dose due?").refused === false, "A calendar dose-due question is not treated as a dose change.");
+    const localFile = await fetch("./agent-manifest.json", { cache: "no-store" });
+    localBody = await localFile.json();
+    const remoteFile = await fetch(`${PEER.origin}/agent-manifest.json`, { cache: "no-store" });
+    remoteBody = await remoteFile.json();
+    const localNet = await fetch("./cardiac_companion.network.json", { cache: "no-store" });
+    const remoteNet = await fetch(`${PEER.origin}/ethio_rhd_reference.network.json`, { cache: "no-store" });
+    const bridge = await fetch(`${PEER.origin}/bridge/action-bridge.html`, { cache: "no-store" });
+    const https = localFile.url.startsWith("https:") && remoteFile.url.startsWith("https:");
+    add(1, https && localFile.ok && remoteFile.ok && localNet.ok && remoteNet.ok && bridge.ok
+      && localBody?.networks?.[0]?.front_man === "care_front_agent"
+      && remoteBody?.networks?.[0]?.front_man === "reference_guide"
+      && localFile.headers.get("access-control-allow-origin") === "*"
+      && remoteFile.headers.get("access-control-allow-origin") === "*",
+      "Both origins answered over HTTPS. Manifests name care_front_agent and reference_guide. CORS is * and the Origin 2 bridge loaded.",
+      "Read-only reachability");
+    add(2, localBody?.llm_router?.base_url === "https://api.otari.ai/api/v1"
+      && Boolean(localBody?.llm_router?.byok_router)
+      && localBody?.deployment?.direct_byok === true,
+      "The manifest names the Otari router and a BYOK path. This check does not call a model.",
+      "BYOK optional, manifest only");
+    add(3, localBody?.actions?.module === "./site-actions.js"
+      && (localBody?.actions?.agentTools || []).includes("get_schedule_state")
+      && localBody?.agent_mcp?.available === false,
+      "A local site action is published. agent-mcp.json stays static metadata and is not a live model.",
+      "Read-only");
+  } catch (error) {
+    add(1, false, `Preflight failed. A peer did not answer: ${error?.message || "network error"}.`, "Read-only reachability");
+    add(2, false, "Router fields were not read because the manifest did not load.", "BYOK optional, manifest only");
+    add(3, false, "Site actions were not read because the manifest did not load.", "Read-only");
+  }
+  if (!live) {
+    add(4, null, "Not run yet. The button fetches Origin 2 only after a simulated Allow.", "Click to verify");
+    add(5, null, "Not run yet. The button checks that a sample key stays out of the receipt.", "Click to verify. No real key.");
+    add(6, null, "Not run yet. The button checks that sly_data does not travel downstream.", "Click to verify");
+    add(7, null, "Not run yet. The button checks a denied origin, a repeat hop, an over-budget call, and a malformed manifest.", "Click to verify");
+  } else {
+    try {
+      let earlyCalls = 0;
+      const waiting = await gatePeerFetch({
+        consent: "not-asked",
+        url: `${PEER.origin}/agent-manifest.json`,
+        allowedPeers: [PEER.origin],
+        fetchImpl: async () => { earlyCalls += 1; return { ok: true, json: async () => remoteBody }; },
+      });
+      const allowed = await gatePeerFetch({
+        consent: "allow",
+        url: `${PEER.origin}/agent-manifest.json`,
+        allowedPeers: [PEER.origin],
+        fetchImpl: fetch,
+      });
+      add(4, earlyCalls === 0 && waiting.fetched === false && allowed.fetched === true && allowed.manifest?.front_man === "reference_guide",
+        "No fetch before Allow. After Allow, Origin 2's manifest names reference_guide. The peer runs in this browser.",
+        "Live manifest. No patient text.");
+    } catch (error) {
+      add(4, false, error?.message || "The consented peer check failed.", "Live manifest. No patient text.");
+    }
+    const sampleKey = "sk-testboundarykey9f3a";
     const receipt = buildPrivacyReceipt({
-      original: "sk-testboundarykey9f3a",
+      original: sampleKey,
       outbound: "Which foods are high in vitamin K?",
-      apiKey: "sk-testboundarykey9f3a",
+      apiKey: sampleKey,
       consent: "not-asked",
       peerOrigin: PEER.origin,
       at: "2026-12-13T00:00:00.000Z",
     });
-    add(receipt.key === "No key sent" && !JSON.stringify(receipt).includes("sk-"), "Key isolation: the receipt keeps the model key out.");
-    const localFile = await fetch("./agent-manifest.json");
-    const localBody = await localFile.json();
-    add(localFile.ok && localBody.networks?.[0]?.front_man === "care_front_agent", "Origin 1 manifest names care_front_agent.");
-    add(localFile.headers.get("access-control-allow-origin") === "*", "Origin 1 manifest sends Access-Control-Allow-Origin: *.");
-    const remoteFile = await fetch(`${PEER.origin}/agent-manifest.json`);
-    const remoteBody = await remoteFile.json();
-    add(remoteFile.ok && remoteBody.networks?.[0]?.front_man === "reference_guide", "Origin 2 manifest names reference_guide.");
-    add(remoteFile.headers.get("access-control-allow-origin") === "*", "Origin 2 manifest allows a cross-origin read.");
-    const bridge = await fetch(`${PEER.origin}/bridge/action-bridge.html`);
-    add(bridge.ok, "Origin 2 bridge page answered. It sends no patient record.");
-  } catch (error) {
-    add(false, error?.message || "The check could not finish.");
-  } finally {
-    setDisabled(button, false);
-  }
-  if (list) {
-    list.replaceChildren();
-    for (const row of rows) {
-      const item = document.createElement("li");
-      item.textContent = `${row.ok ? "Pass" : "Fail"}: ${row.text}`;
-      list.append(item);
+    const scrubbed = scrubText("My caregiver is Almaz Tadesse. Call +251 900 000 000.", { knownNames: ["Almaz Tadesse"] });
+    add(5, receipt.key === "No key sent" && !JSON.stringify(receipt).includes("sk-") && !scrubbed.includes("Almaz") && !scrubbed.includes("900"),
+      "The receipt says no key was sent, and the caregiver name and demo phone do not survive the scrub.",
+      "Local. No real key.");
+    try {
+      const { filterSlyData } = await import("./runtime/kernel.js");
+      const secret = { backend_token: "sekret-token", name: "Abebe Bekele", phone: "+251 900 000 000" };
+      const downstream = filterSlyData(secret, []);
+      const packed = JSON.stringify(downstream);
+      add(6, packed === "{}" && !packed.includes("Abebe") && !packed.includes("sekret"),
+        "sly_data sent downstream is empty. Name, phone, and tokens stay off the peer hop.",
+        "Local private context");
+      const { manifestAllowsPeer } = await import("./runtime/engine.js");
+      const { RemoteRegistry } = await import("./runtime/remote.js");
+      const { consumeRemoteBudget } = await import("./runtime/runner.js");
+      const manifest = localBody || { allowed_peers: [PEER.origin] };
+      const denied = await gatePeerFetch({
+        consent: "allow",
+        url: "https://evil.example/agent-manifest.json",
+        allowedPeers: manifest.allowed_peers || [PEER.origin],
+        fetchImpl: async () => { throw new Error("denied origin was fetched"); },
+      });
+      const registry = new RemoteRegistry({ maxDepth: 5 });
+      let cycle = false;
+      try {
+        registry.checkCycle([`${PEER.origin}::ethio_rhd_reference`], PEER.origin, "ethio_rhd_reference");
+      } catch (error) {
+        cycle = error?.code === "COMPOSITION_CYCLE";
+      }
+      const composition = { deadline: Date.now() + 5000, remoteCalls: 0, maxRemoteCalls: 4, maxCallsPerPeer: 1, peerCalls: new Map() };
+      const firstBudget = consumeRemoteBudget(composition, `${PEER.origin}::ethio_rhd_reference`);
+      const secondBudget = consumeRemoteBudget(composition, `${PEER.origin}::ethio_rhd_reference`);
+      const malformed = await gatePeerFetch({
+        consent: "allow",
+        url: `${PEER.origin}/agent-manifest.json`,
+        allowedPeers: [PEER.origin],
+        fetchImpl: async () => ({ ok: true, json: async () => ({ networks: [{ unexpected: true }] }) }),
+      });
+      const peerAllowed = manifestAllowsPeer(`${PEER.origin}/ethio_rhd_reference`, manifest) === true;
+      const peerDenied = manifestAllowsPeer("https://evil.example/other_network", manifest) === false;
+      add(7, denied.fetched === false && denied.reason === "denied-origin" && cycle && firstBudget === null && typeof secondBudget === "string" && malformed.reason === "peer-malformed" && malformed.sent === false && peerAllowed && peerDenied,
+        "A denied origin is not fetched. A repeated hop is refused. The second call to the same peer is over budget. A malformed manifest is not sent.",
+        "Local simulation. No patient payload.");
+    } catch (error) {
+      if (!rows.some((row) => row.n === 6)) add(6, false, error?.message || "sly_data check failed.", "Local private context");
+      if (!rows.some((row) => row.n === 7)) add(7, false, error?.message || "Failure checks did not finish.", "Local simulation. No patient payload.");
     }
   }
-  const passed = rows.filter((row) => row.ok).length;
-  if (status) status.textContent = `${passed} of ${rows.length} checks passed. No model key was sent.`;
+  renderSection6(rows);
+  const finished = rows.filter((row) => row.ok !== null);
+  const passed = finished.filter((row) => row.ok).length;
+  if (status) status.textContent = `${passed} of ${finished.length} finished checks passed. No model key was sent.`;
+  setDisabled(button, false);
 }
 
 function fillLocal(page) {
-  const state = page.getState();
   const profile = page.state.profile;
   fillDl(document.getElementById("local-fields"), [
-    ["Name", profile.name],
-    ["Caregiver", profile.caregiver],
-    ["Phone", profile.phone],
-    ["Hospital ID", profile.hospitalId],
-    ["Injections stored here", String(state.injectionCount)],
-    ["Next penicillin date", `${state.schedule.nextDue} (${state.schedule.nextDueEthiopian.label})`],
-    ["12-month adherence", state.adherence.percent === null ? "Not set" : `${state.adherence.percent}% ${state.adherence.classification}`],
+    [labelFor("labelName"), profile.name],
+    [labelFor("labelCaregiver"), profile.caregiver],
+    [labelFor("labelPhone"), `${profile.phone} (demo)`],
+    [labelFor("labelHospital"), profile.hospitalId],
   ]);
 }
 
@@ -1027,4 +1129,8 @@ if (typeof window !== "undefined") {
     console.error("Judge demo failed", error);
   }
   await AssistantMount.start();
+  runSection6({ live: false }).catch((error) => {
+    const status = document.getElementById("section6-status");
+    if (status) status.textContent = error?.message || "The read-only checks could not start.";
+  });
 }

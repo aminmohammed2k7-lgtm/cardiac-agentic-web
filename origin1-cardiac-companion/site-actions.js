@@ -1,6 +1,27 @@
 // Local actions for the private workspace. log_bpg_injection is a write.
 // execute asks the visitor to confirm before the log changes.
+// Tool results omit name, caregiver, phone, and hospital ID. The page keeps
+// those fields in memory for the visitor. The link protocol does not enforce this.
+import { scrubText } from "./vendor/oaw-pii-boundary/index.mjs";
 import { App } from "./script.js";
+
+const IDENTITY = /^(name|caregiver|caregivername|phone|phonenumber|hospitalid|patientname|fullname|firstname|lastname)$/;
+
+function stripTool(value) {
+  const profile = App.page.state.profile || {};
+  const knownNames = [profile.name, profile.caregiver].filter(Boolean);
+  if (Array.isArray(value)) return value.map((item) => stripTool(item));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (IDENTITY.test(key.toLowerCase().replace(/[^a-z]/g, ""))) continue;
+      out[key] = stripTool(item);
+    }
+    return out;
+  }
+  if (typeof value === "string") return scrubText(value, { knownNames });
+  return value;
+}
 
 class SiteActions {
   static registerActions(actions) {
@@ -16,7 +37,7 @@ class SiteActions {
       description: "Read today's date, the next 28-day benzathine penicillin date, adherence class, and the partner link. Call it before answering about the schedule. The log can change on the page. Does not return a dose.",
       effect: "read",
       inputSchema: { type: "object", additionalProperties: false, properties: {} },
-      execute: () => App.page.getState(),
+      execute: () => stripTool(App.page.getState()),
     };
   }
 
@@ -26,7 +47,7 @@ class SiteActions {
       description: "Compute the 12-month adherence rate as received divided by expected. 80 percent or more is adherent. Below 80 percent is below. Includes missed and late flags. Changes nothing.",
       effect: "read",
       inputSchema: { type: "object", additionalProperties: false, properties: {} },
-      execute: () => App.page.adherence(),
+      execute: () => stripTool(App.page.adherence()),
     };
   }
 
@@ -36,7 +57,7 @@ class SiteActions {
       description: "Build a printable clinic prep card in English, Amharic, and Afaan Oromo. Changes nothing and does not choose a dose.",
       effect: "read",
       inputSchema: { type: "object", additionalProperties: false, properties: {} },
-      execute: () => App.page.clinicCard(),
+      execute: () => stripTool(App.page.clinicCard()),
     };
   }
 
@@ -54,7 +75,7 @@ class SiteActions {
           place: { type: "string", maxLength: 80, description: "Optional place name. Not a hospital booking." },
         },
       },
-      execute: (args) => App.page.logInjection(args),
+      execute: async (args) => stripTool(await App.page.logInjection(args)),
     };
   }
 }

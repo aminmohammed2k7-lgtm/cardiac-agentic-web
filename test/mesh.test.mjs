@@ -156,21 +156,56 @@ test("PII is stripped before a peer payload exists, and dosing is refused", asyn
 });
 
 test("logging an injection confirms before it mutates local state", async () => {
+  const { addDays } = await import("../packages/core-tools/ethiopian-calendar.mjs");
   globalThis.CARDIAC_CONFIRM = false;
   const { App } = await import("../origin1-cardiac-companion/script.js");
   const before = [...App.page.state.injections];
-  const declined = await App.page.logInjection({ date: "2026-12-11" });
+  const date = addDays(before[0], -30);
+  const declined = await App.page.logInjection({ date });
   assert.equal(declined.ok, false);
   assert.equal(declined.cancelled, true);
   assert.deepEqual(App.page.state.injections, before);
   globalThis.CARDIAC_CONFIRM = true;
-  const saved = await App.page.logInjection({ date: "2026-12-11" });
+  const saved = await App.page.logInjection({ date });
   assert.equal(saved.ok, true);
-  assert.ok(App.page.state.injections.includes("2026-12-11"));
+  assert.ok(App.page.state.injections.includes(date));
   const card = App.page.clinicCard();
   assert.equal(card.changed, false);
+  assert.equal(card.card.name, undefined);
+  assert.equal(card.card.phone, undefined);
+  assert.equal(card.card.hospitalId, undefined);
   assert.ok(card.card.disclaimer.am.length > 0);
   assert.ok(card.card.disclaimer.om.length > 0);
+  const future = await App.page.logInjection({ date: addDays(App.page.getState().asOf, 3) });
+  assert.equal(future.ok, false);
+  assert.match(future.reason, /future/);
+  const soon = await App.page.logInjection({ date: addDays(App.page.state.injections.at(-1), 5) });
+  assert.equal(soon.ok, false);
+  assert.match(soon.reason, /21 days/);
+  App.page.restoreSample();
+});
+
+test("tool reads omit identity and the overdue sample shows a late dose", async () => {
+  const { App } = await import("../origin1-cardiac-companion/script.js");
+  const { registerActions } = await import("../origin1-cardiac-companion/site-actions.js");
+  const registered = new Map();
+  registerActions({ register: (definition) => registered.set(definition.name, definition) });
+  const state = registered.get("get_schedule_state").execute();
+  const packed = JSON.stringify(state);
+  assert.equal(packed.includes("Abebe"), false);
+  assert.equal(packed.includes("Almaz"), false);
+  assert.equal(packed.includes("900 000"), false);
+  assert.equal(packed.includes("TASH"), false);
+  const card = registered.get("build_clinic_prep_card").execute();
+  const cardText = JSON.stringify(card);
+  assert.equal(cardText.includes("Abebe"), false);
+  assert.equal(cardText.includes("TASH"), false);
+  const overdue = App.page.loadOverdueSample();
+  assert.equal(overdue.schedule.status, "overdue");
+  assert.ok(overdue.adherence.lateCount >= 1);
+  assert.match(overdue.pagume, /^\d{4}-\d{2}-\d{2}$/);
+  App.page.restoreSample();
+  assert.equal(App.page.getState().schedule.status, "upcoming");
 });
 
 test("both origins pass MVP Profile 0.3 file, CORS, and 1-hop checks", async () => {
