@@ -154,7 +154,7 @@ curl -I https://cardiac-agentic-origin1.vercel.app/bridge/action-bridge.html
 curl -I https://ethio-rhd-reference.vercel.app/bridge/action-bridge.html
 ```
 
-Look for `access-control-allow-origin: *`. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1's bridge allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`. Origin 1's private page sends `frame-ancestors 'none'`.
+Look for `access-control-allow-origin: *`. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1's bridge allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`. Origin 1's private page sends `frame-ancestors 'none'` together with `connect-src` and `frame-src` that name Origin 2.
 
 That script runs, in order:
 
@@ -201,7 +201,7 @@ OK: https://cardiac-agentic-origin1.vercel.app/cardiac_companion can be called f
 - None sent `x-frame-options`.
 - Origin 2 responses included `frame-ancestors *`.
 - Origin 1 `bridge/action-bridge.html` included `frame-ancestors 'self' https://ethio-rhd-reference.vercel.app`.
-- Origin 1 `/` and `/index.html` sent `content-security-policy: frame-ancestors 'none'`.
+- Origin 1 `/` and `/index.html` send one `content-security-policy` that includes `connect-src` and `frame-src` for `https://ethio-rhd-reference.vercel.app` and ends with `frame-ancestors 'none'`. A route that set only `frame-ancestors` replaced the catch-all policy, so the page rule now carries the full policy.
 
 ## Built for this challenge vs vendored Cognizant runtime
 

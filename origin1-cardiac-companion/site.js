@@ -184,7 +184,8 @@ export class AssistantMount {
       const staged = stageFromBoundary(boundary, {
         consent: "not-asked",
         sent: false,
-        message: boundary.ok ? "Not asked yet. Nothing has been sent." : boundary.message,
+        messageKey: boundary.ok ? "notAsked" : "",
+        message: boundary.ok ? "" : boundary.message,
       });
       renderReceipt(staged);
       if (!boundary.ok) {
@@ -198,13 +199,13 @@ export class AssistantMount {
       const choice = await answer;
       AssistantMount.keepFocusInChat();
       if (choice === "decline") {
-        renderReceipt(stageFromBoundary(boundary, { consent: "decline", sent: false, message: "Declined. Nothing was sent." }));
+        renderReceipt(stageFromBoundary(boundary, { consent: "decline", sent: false, messageKey: "declined" }));
         return choice;
       }
       renderReceipt(stageFromBoundary(boundary, {
         consent: "allow",
         sent: false,
-        message: "Allowed. The sanitized payload below is what Origin 2 receives if the call proceeds.",
+        messageKey: "receiptStaged",
       }));
       return choice;
     }
@@ -468,14 +469,15 @@ function mountJudgeDemo() {
       renderReceipt(stageFromBoundary(pending.boundary, {
         consent: "decline",
         sent: false,
-        message: pending.boundary?.message || i18nT(uiLang, "declined"),
+        message: pending.boundary?.message || "",
+        messageKey: pending.boundary?.message ? "" : "declined",
       }));
       return;
     }
     renderReceipt(stageFromBoundary(pending.boundary, {
       consent: "allow",
       sent: "Pending",
-      message: i18nT(uiLang, "receiptPending"),
+      messageKey: "receiptPending",
     }));
     const url = `${PEER.origin}/agent-manifest.json`;
     try {
@@ -491,26 +493,27 @@ function mountJudgeDemo() {
         renderReceipt(stageFromBoundary(pending.boundary, {
           consent: "allow",
           sent: false,
-          message: i18nT(uiLang, down ? "allowedDown" : "allowedMalformed"),
+          messageKey: down ? "allowedDown" : "allowedMalformed",
         }));
         return;
       }
       renderReceipt(stageFromBoundary(pending.boundary, {
         consent: "allow",
         sent: true,
-        message: `${i18nT(uiLang, "receiptSent")} HTTP ${gate.status}. ${i18nT(uiLang, "receiptFront")}`,
+        messageKey: "receiptSentHttp",
+        httpStatus: gate.status,
       }));
     } catch {
       renderReceipt(stageFromBoundary(pending.boundary, {
         consent: "allow",
         sent: "Unknown outcome",
-        message: i18nT(uiLang, "receiptUnknown"),
+        messageKey: "receiptUnknown",
       }));
     }
   });
   document.getElementById("receipt-decline")?.addEventListener("click", () => {
     if (!pending || pending.consent !== "not-asked") return;
-    renderReceipt({ ...pending, consent: "decline", message: i18nT(uiLang, "declined") });
+    renderReceipt({ ...pending, consent: "decline", messageKey: "declined", message: "" });
   });
   document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
   document.getElementById("section6-run")?.addEventListener("click", () => runSection6({ live: true }));
@@ -538,7 +541,8 @@ async function stageDemo(page, demo) {
   pending = stageFromBoundary(boundary, {
     consent: "not-asked",
     sent: false,
-    message: boundary.ok ? "Not asked yet. Nothing has been sent." : boundary.message,
+    messageKey: boundary.ok ? "notAsked" : (boundary.messageKey || ""),
+    message: boundary.ok ? "" : (boundary.messageKey ? "" : boundary.message),
     decision: boundary,
   });
   renderReceipt(pending);
@@ -570,11 +574,10 @@ async function boundaryFor(text) {
     sanitized: ok ? prepared.sanitized : null,
     preview: prepared.sanitized,
     digest: ok ? prepared.digest : "",
+    messageKey: clinical.refused ? "" : (leaked.length ? "scrubLeak" : ""),
     message: clinical.refused
       ? clinical.message
-      : leaked.length
-        ? "Not sent. Personal fields were still in the request after the scrub."
-        : "Sanitized payload is ready.",
+      : "",
   };
 }
 
@@ -590,7 +593,7 @@ function installPeerScrub(engine) {
       renderReceipt(stageFromBoundary(boundary, {
         consent: "allow",
         sent: false,
-        message: "Origin 2 is unreachable or returned a malformed manifest. Nothing was sent.",
+        messageKey: "receiptPeerDown",
       }));
       throw error;
     }
@@ -618,7 +621,7 @@ function installPeerScrub(engine) {
         renderReceipt(stageFromBoundary(boundary, {
           consent: "allow",
           sent: "Pending",
-          message: i18nT(uiLang, "receiptPending"),
+          messageKey: "receiptPending",
         }));
         let result;
         try {
@@ -627,14 +630,14 @@ function installPeerScrub(engine) {
           renderReceipt(stageFromBoundary(boundary, {
             consent: "allow",
             sent: "Unknown outcome",
-            message: i18nT(uiLang, "receiptUnknown"),
+            messageKey: "receiptUnknown",
           }));
           throw error;
         }
         renderReceipt(stageFromBoundary(boundary, {
           consent: "allow",
           sent: true,
-          message: i18nT(uiLang, "receiptSentLive"),
+          messageKey: "receiptSentLive",
         }));
         return result;
       } catch (error) {
@@ -655,6 +658,14 @@ function installPeerScrub(engine) {
     return session;
   };
   engine.__piiScrub = true;
+}
+
+function receiptStatusText(state) {
+  if (state?.messageKey === "receiptSentHttp") {
+    return `${i18nT(uiLang, "receiptSent")} HTTP ${state.httpStatus}. ${i18nT(uiLang, "receiptFront")}`;
+  }
+  if (state?.messageKey) return i18nT(uiLang, state.messageKey);
+  return state?.message || "";
 }
 
 function sentLabel(sent) {
@@ -704,7 +715,7 @@ function renderReceipt(state) {
   const fields = document.getElementById("receipt-fields");
   const status = document.getElementById("receipt-status");
   if (empty) empty.hidden = true;
-  if (status) status.textContent = state.message || "";
+  if (status) status.textContent = receiptStatusText(state);
   document.getElementById("privacy-receipt")?.classList.remove("is-idle");
   if (fields) {
     fields.hidden = false;
@@ -714,7 +725,7 @@ function renderReceipt(state) {
       [labelFor("payload"), receipt.outbound || "None"],
       [labelFor("digest"), receipt.digest],
       [labelFor("sent"), receipt.sent],
-      ["Status", receiptStatus(state)],
+      [labelFor("statusWord"), receiptStatus(state)],
       [labelFor("consent"), receipt.consent],
       [labelFor("peer"), receipt.peerOrigin],
       [labelFor("key"), receipt.key],
@@ -722,7 +733,7 @@ function renderReceipt(state) {
     ]);
   }
   fillDl(document.getElementById("scrub-fields"), [
-    ["Front agent", "care_front_agent"],
+    [labelFor("frontAgent"), "care_front_agent"],
     [labelFor("stripped"), receipt.strippedDetail],
     [labelFor("payload"), receipt.outbound || "None"],
     [labelFor("digest"), receipt.digest],
@@ -850,7 +861,7 @@ const UI = {
     copyReceipt: "ደረሰኝ ቅዳ",
     privacyHeading: "የግላዊነት ወሰን መርማሪ",
     privacyIntro: "care_front_agent ስም፣ ስልክ እና የሆስፒታል መታወቂያ ከሌላ ጣቢያ ጥያቄ እንዲቀር ያስተምራል። ወደ Origin 2 የሚሄድ እውነተኛ ጥሪ ሁሉ በoaw-pii-boundary ይጸዳል። ፕሮቶኮሉ ይህን አያስገድድም።",
-    staysHere: "በዚህ መሣሪያ ይቆያል",
+    staysHere: "የአካባቢ ክሊኒክ መዝገብ (ከመነሻ 2 እና ከመሣሪያ ንባብ ውጭ)",
     scrubbedBefore: "ከOrigin 2 በፊት የተጸዳ",
     nextInjection: "ቀጣይ መርፌ",
     adherenceTitle: "የ12 ወር ተከታታይነት",
@@ -890,7 +901,7 @@ const UI = {
     copyReceipt: "Nagahee waraabi",
     privacyHeading: "Sakatta'aa daangaa iccitii",
     privacyIntro: "care_front_agent maqaa, bilbila fi eenyummaa hospitaalaa akka hin dabarsine ni barsiifama. Waamichi dhugaa hundi gara Origin 2 oaw-pii-boundary tiin ni qulqullaa'a. Pirootokooliin hin dirqisiisu.",
-    staysHere: "Asuma ni hafa",
+    staysHere: "Galmee kilinikaa naannoo (Origin 2 fi dubbisa meeshaa LLM keessatti hin hammatamu)",
     scrubbedBefore: "Origin 2 dura qulqullaa'e",
     nextInjection: "Lilmoo itti aanu",
     adherenceTitle: "Hordoffii ji'a 12",
@@ -922,8 +933,10 @@ function applyLang(lang) {
   if (App.page?.state) App.page.state.lang = uiLang;
   App.page?.render?.();
   fillLocal(App.page);
+  if (!currentReceipt) fillScrubPlaceholder();
   const badge = document.getElementById("mount-badge");
   if (badge?.dataset.state) setMountBadge(badge.dataset.state);
+  paintSection6();
 }
 
 function mountLanguage() {
@@ -951,24 +964,57 @@ function renderSection6(rows) {
   list.replaceChildren();
   for (const row of rows) {
     const item = document.createElement("li");
-    const mark = row.ok === true ? "Pass" : row.ok === false ? "Fail" : "Pending";
-    item.textContent = `${row.n}. ${mark}. ${row.text} (${row.tag})`;
+    const markKey = row.ok === true ? "s6Pass" : row.ok === false ? "s6Fail" : "s6Pending";
+    const text = row.literal ? row.text : i18nT(uiLang, row.text);
+    const tag = i18nT(uiLang, row.tag);
+    item.textContent = `${row.n}. ${i18nT(uiLang, markKey)}. ${text} (${tag})`;
     list.append(item);
   }
 }
 
+let section6Run = 0;
+let section6Rows = [];
+let section6StatusKey = "s6Idle";
+let section6StatusVars = null;
+
+export function corsListed(response) {
+  if (!response?.headers?.get) return false;
+  const exposed = response.headers.get("access-control-allow-origin");
+  if (exposed === "*") return true;
+  // A cross-origin JSON body is readable only after the browser accepts ACAO.
+  // The header itself stays hidden unless the server exposes it.
+  return response.type === "cors" && response.ok === true && exposed == null;
+}
+
+function paintSection6() {
+  const status = document.getElementById("section6-status");
+  if (status) {
+    let text = i18nT(uiLang, section6StatusKey);
+    if (section6StatusVars) {
+      for (const [key, value] of Object.entries(section6StatusVars)) {
+        text = text.replace(`{${key}}`, String(value));
+      }
+    }
+    status.textContent = text;
+  }
+  if (section6Rows.length) renderSection6(section6Rows);
+}
+
+function setSection6Status(key, vars = null) {
+  section6StatusKey = key;
+  section6StatusVars = vars;
+  paintSection6();
+}
+
 async function runSection6(options = {}) {
   const live = options.live === true;
-  const status = document.getElementById("section6-status");
+  const runId = ++section6Run;
   const button = document.getElementById("section6-run");
+  const current = () => runId === section6Run;
   setDisabled(button, true);
-  if (status) {
-    status.textContent = live
-      ? "Running all 7 checks. No patient text and no model key are sent."
-      : "Running read-only manifest checks. Checks 4 to 7 wait for the button.";
-  }
+  setSection6Status(live ? "s6RunningLive" : "s6RunningRead");
   const rows = [];
-  const add = (n, ok, text, tag) => rows.push({ n, ok, text, tag });
+  const add = (n, ok, text, tag, literal = false) => rows.push({ n, ok, text, tag, literal });
   let localBody = null;
   let remoteBody = null;
   try {
@@ -980,33 +1026,29 @@ async function runSection6(options = {}) {
     const remoteNet = await fetch(`${PEER.origin}/ethio_rhd_reference.network.json`, { cache: "no-store" });
     const bridge = await fetch(`${PEER.origin}/bridge/action-bridge.html`, { cache: "no-store" });
     const https = localFile.url.startsWith("https:") && remoteFile.url.startsWith("https:");
-    add(1, https && localFile.ok && remoteFile.ok && localNet.ok && remoteNet.ok && bridge.ok
+    const reached = https && localFile.ok && remoteFile.ok && localNet.ok && remoteNet.ok && bridge.ok
       && localBody?.networks?.[0]?.front_man === "care_front_agent"
       && remoteBody?.networks?.[0]?.front_man === "reference_guide"
-      && localFile.headers.get("access-control-allow-origin") === "*"
-      && remoteFile.headers.get("access-control-allow-origin") === "*",
-      "Both origins answered over HTTPS. Manifests name care_front_agent and reference_guide. CORS is * and the Origin 2 bridge loaded.",
-      "Read-only reachability");
-    add(2, localBody?.llm_router?.base_url === "https://api.otari.ai/api/v1"
+      && [localFile, remoteFile, localNet, remoteNet, bridge].every(corsListed);
+    add(1, reached, reached ? "s6_1_pass" : "s6_1_fail", "s6_1_tag");
+    const routerOk = localBody?.llm_router?.base_url === "https://api.otari.ai/api/v1"
       && Boolean(localBody?.llm_router?.byok_router)
-      && localBody?.deployment?.direct_byok === true,
-      "The manifest names the Otari router and a BYOK path. This check does not call a model.",
-      "BYOK optional, manifest only");
-    add(3, localBody?.actions?.module === "./site-actions.js"
+      && localBody?.deployment?.direct_byok === true;
+    add(2, routerOk, routerOk ? "s6_2_pass" : "s6_2_fail", "s6_2_tag");
+    const actionOk = localBody?.actions?.module === "./site-actions.js"
       && (localBody?.actions?.agentTools || []).includes("get_schedule_state")
-      && localBody?.agent_mcp?.available === false,
-      "A local site action is published. agent-mcp.json stays static metadata and is not a live model.",
-      "Read-only");
+      && localBody?.agent_mcp?.available === false;
+    add(3, actionOk, actionOk ? "s6_3_pass" : "s6_3_fail", "s6_3_tag");
   } catch (error) {
-    add(1, false, `Preflight failed. A peer did not answer: ${error?.message || "network error"}.`, "Read-only reachability");
-    add(2, false, "Router fields were not read because the manifest did not load.", "BYOK optional, manifest only");
-    add(3, false, "Site actions were not read because the manifest did not load.", "Read-only");
+    add(1, false, `Preflight failed. A peer did not answer: ${error?.message || "network error"}.`, "s6_1_tag", true);
+    add(2, false, "s6_2_fail", "s6_2_tag");
+    add(3, false, "s6_3_fail", "s6_3_tag");
   }
   if (!live) {
-    add(4, null, "Not run yet. The button fetches Origin 2 only after a simulated Allow.", "Click to verify");
-    add(5, null, "Not run yet. The button checks that a sample key stays out of the receipt.", "Click to verify. No real key.");
-    add(6, null, "Not run yet. The button checks that sly_data does not travel downstream.", "Click to verify");
-    add(7, null, "Not run yet. The button checks a denied origin, a repeat hop, an over-budget call, and a malformed manifest.", "Click to verify");
+    add(4, null, "s6_4_pending", "s6_4_tag");
+    add(5, null, "s6_5_pending", "s6_5_tag");
+    add(6, null, "s6_6_pending", "s6_6_tag");
+    add(7, null, "s6_7_pending", "s6_7_tag");
   } else {
     try {
       let earlyCalls = 0;
@@ -1022,11 +1064,10 @@ async function runSection6(options = {}) {
         allowedPeers: [PEER.origin],
         fetchImpl: fetch,
       });
-      add(4, earlyCalls === 0 && waiting.fetched === false && allowed.fetched === true && allowed.manifest?.front_man === "reference_guide",
-        "No fetch before Allow. After Allow, Origin 2's manifest names reference_guide. The peer runs in this browser.",
-        "Live manifest. No patient text.");
+      const peerOk = earlyCalls === 0 && waiting.fetched === false && allowed.fetched === true && allowed.manifest?.front_man === "reference_guide";
+      add(4, peerOk, peerOk ? "s6_4_pass" : "s6_4_fail", "s6_4_tag");
     } catch (error) {
-      add(4, false, error?.message || "The consented peer check failed.", "Live manifest. No patient text.");
+      add(4, false, error?.message || i18nT(uiLang, "s6_4_fail"), "s6_4_tag", true);
     }
     const sampleKey = "sk-testboundarykey9f3a";
     const receipt = buildPrivacyReceipt({
@@ -1038,17 +1079,15 @@ async function runSection6(options = {}) {
       at: "2026-12-13T00:00:00.000Z",
     });
     const scrubbed = scrubText("My caregiver is Almaz Tadesse. Call +251 900 000 000.", { knownNames: ["Almaz Tadesse"] });
-    add(5, receipt.key === "No key sent" && !JSON.stringify(receipt).includes("sk-") && !scrubbed.includes("Almaz") && !scrubbed.includes("900"),
-      "The receipt says no key was sent, and the caregiver name and demo phone do not survive the scrub.",
-      "Local. No real key.");
+    const keyOk = receipt.key === "No key sent" && !JSON.stringify(receipt).includes("sk-") && !scrubbed.includes("Almaz") && !scrubbed.includes("900");
+    add(5, keyOk, keyOk ? "s6_5_pass" : "s6_5_fail", "s6_5_tag");
     try {
       const { filterSlyData } = await import("./runtime/kernel.js");
       const secret = { backend_token: "sekret-token", name: "Abebe Bekele", phone: "+251 900 000 000" };
       const downstream = filterSlyData(secret, []);
       const packed = JSON.stringify(downstream);
-      add(6, packed === "{}" && !packed.includes("Abebe") && !packed.includes("sekret"),
-        "sly_data sent downstream is empty. Name, phone, and tokens stay off the peer hop.",
-        "Local private context");
+      const slyOk = packed === "{}" && !packed.includes("Abebe") && !packed.includes("sekret");
+      add(6, slyOk, slyOk ? "s6_6_pass" : "s6_6_fail", "s6_6_tag");
       const { manifestAllowsPeer } = await import("./runtime/engine.js");
       const { RemoteRegistry } = await import("./runtime/remote.js");
       const { consumeRemoteBudget } = await import("./runtime/runner.js");
@@ -1077,19 +1116,28 @@ async function runSection6(options = {}) {
       });
       const peerAllowed = manifestAllowsPeer(`${PEER.origin}/ethio_rhd_reference`, manifest) === true;
       const peerDenied = manifestAllowsPeer("https://evil.example/other_network", manifest) === false;
-      add(7, denied.fetched === false && denied.reason === "denied-origin" && cycle && firstBudget === null && typeof secondBudget === "string" && malformed.reason === "peer-malformed" && malformed.sent === false && peerAllowed && peerDenied,
-        "A denied origin is not fetched. A repeated hop is refused. The second call to the same peer is over budget. A malformed manifest is not sent.",
-        "Local simulation. No patient payload.");
+      const haltOk = denied.fetched === false && denied.reason === "denied-origin" && cycle && firstBudget === null && typeof secondBudget === "string" && malformed.reason === "peer-malformed" && malformed.sent === false && peerAllowed && peerDenied;
+      add(7, haltOk, haltOk ? "s6_7_pass" : "s6_7_fail", "s6_7_tag");
     } catch (error) {
-      if (!rows.some((row) => row.n === 6)) add(6, false, error?.message || "sly_data check failed.", "Local private context");
-      if (!rows.some((row) => row.n === 7)) add(7, false, error?.message || "Failure checks did not finish.", "Local simulation. No patient payload.");
+      if (!rows.some((row) => row.n === 6)) add(6, false, error?.message || i18nT(uiLang, "s6_6_fail"), "s6_6_tag", true);
+      if (!rows.some((row) => row.n === 7)) add(7, false, error?.message || i18nT(uiLang, "s6_7_fail"), "s6_7_tag", true);
     }
   }
-  renderSection6(rows);
+  if (!current()) return;
+  section6Rows = rows;
   const finished = rows.filter((row) => row.ok !== null);
   const passed = finished.filter((row) => row.ok).length;
-  if (status) status.textContent = `${passed} of ${finished.length} finished checks passed. No model key was sent.`;
+  setSection6Status("s6Summary", { passed, finished: finished.length });
   setDisabled(button, false);
+}
+function fillScrubPlaceholder() {
+  fillDl(document.getElementById("scrub-fields"), [
+    [labelFor("frontAgent"), "care_front_agent"],
+    [labelFor("stripped"), i18nT(uiLang, "scrubFieldsValue")],
+    [labelFor("payload"), i18nT(uiLang, "scrubPayloadEmpty")],
+    [labelFor("sent"), i18nT(uiLang, "sentNo")],
+    [labelFor("key"), i18nT(uiLang, "keyNone")],
+  ]);
 }
 
 function fillLocal(page) {

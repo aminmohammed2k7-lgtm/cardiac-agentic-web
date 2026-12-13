@@ -4,6 +4,7 @@
 import { addDays, diffDays, ETHIOPIAN_MONTHS, gregorianToEthiopian, nextBpgDue, pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { summarizeAdherence } from "./vendor/core-tools/bpg-adherence.mjs";
 import { preparePeerCall } from "./vendor/core-tools/safety-pii-guard.mjs";
+import { t as i18nT } from "./i18n.mjs";
 
 const STORAGE_KEY = "cardiac-companion-log-v1";
 
@@ -254,25 +255,27 @@ class Page {
   render() {
     if (typeof document === "undefined") return;
     const view = this.getState();
+    const lang = this.state.lang || "en";
     const set = (id, text) => {
       const node = document.getElementById(id);
       if (node) node.textContent = text;
     };
     set("next-due", view.schedule.nextDue);
-    set("due-status", view.schedule.status);
-    set("adherence-pct", view.adherence.percent === null ? "Not set" : `${view.adherence.percent}%`);
-    set("adherence-class", view.adherence.classification);
+    set("due-status", i18nT(lang, `status_${view.schedule.status}`));
+    set("adherence-pct", view.adherence.percent === null ? i18nT(lang, "class_insufficient") : `${view.adherence.percent}%`);
+    set("adherence-class", i18nT(lang, `class_${view.adherence.classification}`));
     set("received-expected", `${view.adherence.received} / ${view.adherence.expected}`);
     set("next-due-eth", this.ethiopianLabel(view.schedule.nextDue));
     const flags = document.getElementById("adherence-flags");
     if (flags) {
       const late = view.adherence.lateCount || 0;
       const missed = view.adherence.missedCount || 0;
-      flags.textContent = late || missed ? `Late injections: ${late}. Missed slots: ${missed}.` : "";
+      flags.textContent = late || missed
+        ? i18nT(lang, "flagsLine").replace("{late}", String(late)).replace("{missed}", String(missed))
+        : "";
     }
     const all = [...this.state.injections].reverse();
     const visible = this.showAllLog ? all : all.slice(0, 6);
-    const lang = this.state.lang || "en";
     const caption = document.getElementById("log-caption");
     if (caption) {
       const days = all.length * 28;
@@ -311,7 +314,7 @@ if (typeof document !== "undefined") {
     const data = new FormData(event.currentTarget);
     const result = await page.logInjection({ date: String(data.get("date") || "") });
     const note = document.getElementById("log-note");
-    if (note) note.textContent = result.ok ? "Saved on this device." : result.reason;
+    if (note) note.textContent = result.ok ? i18nT(page.state.lang, "logSaved") : result.reason;
   });
   document.getElementById("log-toggle")?.addEventListener("click", () => {
     page.showAllLog = !page.showAllLog;
@@ -320,24 +323,49 @@ if (typeof document !== "undefined") {
   document.getElementById("log-overdue")?.addEventListener("click", () => {
     const result = page.loadOverdueSample();
     const note = document.getElementById("log-note");
-    if (note) note.textContent = `Overdue sample loaded. Status ${result.schedule.status}. Pagume date ${result.pagume}.`;
+    if (note) {
+      const lang = page.state.lang || "en";
+      note.textContent = i18nT(lang, "logOverdueNote")
+        .replace("{status}", i18nT(lang, `status_${result.schedule.status}`))
+        .replace("{pagume}", result.pagume);
+    }
   });
   document.getElementById("log-restore")?.addEventListener("click", () => {
     page.restoreSample();
     const note = document.getElementById("log-note");
-    if (note) note.textContent = "Restored the sample log on this device.";
+    if (note) note.textContent = i18nT(page.state.lang, "logRestored");
   });
   document.getElementById("log-undo")?.addEventListener("click", async () => {
     const result = await page.removeLastInjection();
     const note = document.getElementById("log-note");
-    if (note) note.textContent = result.ok ? `Removed ${result.removed} on this device.` : result.reason;
+    if (note) note.textContent = result.ok ? i18nT(page.state.lang, "logRemoved").replace("{date}", result.removed) : result.reason;
   });
   document.getElementById("print-card")?.addEventListener("click", () => {
     const card = page.printCardModel();
     const host = document.getElementById("clinic-card");
     if (!host) return;
     host.hidden = false;
-    host.innerHTML = `<h2>${card.title.en}</h2><p>${card.title.am}</p><p>${card.title.om}</p><p>${card.name}</p><p>${card.hospitalId}</p><p>Next ${card.nextDue} · ${card.nextDueEthiopian}</p><p>${card.adherencePercent}% ${card.adherenceClass}</p><p>${card.disclaimer.en}</p><p>${card.disclaimer.am}</p><p>${card.disclaimer.om}</p>`;
+    host.replaceChildren();
+    const title = document.createElement("h2");
+    title.textContent = card.title.en;
+    host.append(title);
+    for (const line of [
+      card.title.am,
+      card.title.om,
+      card.name,
+      card.caregiver,
+      `${card.phone} (demo)`,
+      card.hospitalId,
+      `Next ${card.nextDue} · ${card.nextDueEthiopian}`,
+      `${card.adherencePercent}% ${card.adherenceClass}`,
+      card.disclaimer.en,
+      card.disclaimer.am,
+      card.disclaimer.om,
+    ]) {
+      const row = document.createElement("p");
+      row.textContent = line;
+      host.append(row);
+    }
     window.print();
   });
 }

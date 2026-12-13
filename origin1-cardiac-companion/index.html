@@ -45,7 +45,7 @@
         </div>
         <div class="demo-item">
           <button type="button" data-demo="pagume-bpg" data-i18n="demoPagume">Pagume BPG Due Date</button>
-          <p data-i18n="demoPagumeProof">The 28-day date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.</p>
+          <p data-i18n="demoPagumeProof">The next penicillin date is computed on this device, including when it falls in Pagume. The same calendar rules run on Origin 2. Origin 2 is asked only after you allow the call. The date is not written into a patient log.</p>
         </div>
         <div class="demo-item">
           <button type="button" data-demo="inr-boundary" data-i18n="demoInr">INR Safety Boundary Test</button>
@@ -104,7 +104,7 @@
         <h2 data-i18n="nextInjection">Next injection</h2>
         <p class="stat" id="next-due">2026-12-31</p>
         <p id="next-due-eth">22 Tahsas 2019</p>
-        <p>Status <strong id="due-status">upcoming</strong></p>
+        <p><span data-i18n="statusWord">Status</span> <strong id="due-status">upcoming</strong></p>
       </article>
       <article>
         <h2 data-i18n="adherenceTitle">12-month adherence</h2>
@@ -159,15 +159,15 @@
     </section>
     <section class="panel" aria-labelledby="community-heading">
       <div class="section-head">
-        <h2 id="community-heading">Community packages and MVP 0.3 checks</h2>
-        <p>These three modules are in this public GitHub repository. They are not on the npm registry. This project has no npm credentials, so the page does not invent an npm link. Install from the folders below.</p>
+        <h2 id="community-heading" data-i18n="communityHeading">Community packages and MVP 0.3 checks</h2>
+        <p data-i18n="communityBody">These three modules are in this public GitHub repository. They are not on the npm registry. This project has no npm credentials, so the page does not invent an npm link. Install from the folders below.</p>
       </div>
       <ul class="package-links">
         <li><a href="https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web/tree/main/packages/oaw-pii-boundary">oaw-pii-boundary</a></li>
         <li><a href="https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web/tree/main/packages/oaw-ethiopian-calendar">oaw-ethiopian-calendar</a></li>
         <li><a href="https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web/tree/main/packages/oaw-privacy-receipt">oaw-privacy-receipt</a></li>
       </ul>
-      <p><button type="button" id="section6-run">Run all 7 Section 6 checks</button></p>
+      <p><button type="button" id="section6-run" data-i18n="s6Run">Run all 7 Section 6 checks</button></p>
       <p id="section6-status" role="status">Checks 1 to 3 run on load. Checks 4 to 7 wait for the button.</p>
       <ol id="section6-results" aria-live="polite">
         <li>1. Pending. Both HTTPS manifests, network files, CORS, and the Origin 2 bridge. (Read-only reachability)</li>

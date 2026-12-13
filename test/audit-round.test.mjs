@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { withBootDeadline } from "../packages/core-tools/boot-deadline.mjs";
 import { planLivePeerContact } from "../packages/core-tools/peer-gate.mjs";
 import { STRINGS } from "../origin1-cardiac-companion/i18n.mjs";
+import { corsListed } from "../origin1-cardiac-companion/site.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (rel) => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
@@ -55,6 +56,19 @@ test("Origin 1 language packs share the same keys", () => {
   assert.equal(html.includes("Assistant loading"), false);
 });
 
+test("cross-origin CORS success does not require the hidden ACAO header", () => {
+  const hidden = { ok: true, type: "cors", headers: { get: () => null } };
+  const star = { ok: true, type: "basic", headers: { get: () => "*" } };
+  const missingLocal = { ok: true, type: "basic", headers: { get: () => null } };
+  const wrong = { ok: true, type: "cors", headers: { get: () => "https://evil.example" } };
+  assert.equal(corsListed(hidden), true);
+  assert.equal(corsListed(star), true);
+  assert.equal(corsListed(missingLocal), false);
+  assert.equal(corsListed(wrong), false);
+  assert.notEqual(STRINGS.am.status_overdue, STRINGS.en.status_overdue);
+  assert.equal(STRINGS.en.s6Pass, "Pass");
+});
+
 test("both origins send nosniff and do not block the Origin 2 bridge", () => {
   for (const rel of ["origin1-cardiac-companion/vercel.json", "origin2-ethio-rhd-reference/vercel.json"]) {
     const vercel = readJson(rel);
@@ -71,4 +85,11 @@ test("both origins send nosniff and do not block the Origin 2 bridge", () => {
   assert.equal(all.headers[0].key, "Access-Control-Allow-Origin");
   assert.equal(all.headers[0].value, "*");
   assert.match(all.headers.find((header) => header.key === "Content-Security-Policy").value, /frame-ancestors \*/);
+  const origin1 = readJson("origin1-cardiac-companion/vercel.json");
+  const pageCsp = origin1.headers.find((rule) => rule.source === "/").headers.find((header) => header.key === "Content-Security-Policy").value;
+  assert.match(pageCsp, /connect-src 'self' https:\/\/ethio-rhd-reference\.vercel\.app https:/);
+  assert.match(pageCsp, /frame-src 'self' https:\/\/ethio-rhd-reference\.vercel\.app https:/);
+  assert.match(pageCsp, /frame-ancestors 'none'/);
+  assert.equal(pageCsp.includes("require-trusted-types-for"), false);
+  assert.equal(origin1.headers.filter((rule) => rule.source === "/bridge/(.*)").length, 1);
 });
