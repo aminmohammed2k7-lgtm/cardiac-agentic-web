@@ -270,9 +270,11 @@ class Page {
     if (flags) {
       const late = view.adherence.lateCount || 0;
       const missed = view.adherence.missedCount || 0;
-      flags.textContent = late || missed
+      const text = late || missed
         ? i18nT(lang, "flagsLine").replace("{late}", String(late)).replace("{missed}", String(missed))
         : "";
+      flags.textContent = text;
+      flags.hidden = text.length === 0;
     }
     const all = [...this.state.injections].reverse();
     const visible = this.showAllLog ? all : all.slice(0, 6);
@@ -306,6 +308,26 @@ class Page {
 
 export const App = { page: new Page() };
 
+function setLogNote(text, isError) {
+  const note = document.getElementById("log-note");
+  const input = document.getElementById("injection-date");
+  const clean = String(text || "").trim();
+  if (note) {
+    note.textContent = clean;
+    note.hidden = clean.length === 0;
+    note.classList.toggle("is-error", Boolean(isError) && clean.length > 0);
+  }
+  if (input) {
+    if (isError && clean) {
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", "log-note");
+    } else {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+  }
+}
+
 if (typeof document !== "undefined") {
   const page = App.page;
   page.render();
@@ -313,8 +335,7 @@ if (typeof document !== "undefined") {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const result = await page.logInjection({ date: String(data.get("date") || "") });
-    const note = document.getElementById("log-note");
-    if (note) note.textContent = result.ok ? i18nT(page.state.lang, "logSaved") : result.reason;
+    setLogNote(result.ok ? i18nT(page.state.lang, "logSaved") : result.reason, !result.ok);
   });
   document.getElementById("log-toggle")?.addEventListener("click", () => {
     page.showAllLog = !page.showAllLog;
@@ -322,23 +343,18 @@ if (typeof document !== "undefined") {
   });
   document.getElementById("log-overdue")?.addEventListener("click", () => {
     const result = page.loadOverdueSample();
-    const note = document.getElementById("log-note");
-    if (note) {
-      const lang = page.state.lang || "en";
-      note.textContent = i18nT(lang, "logOverdueNote")
-        .replace("{status}", i18nT(lang, `status_${result.schedule.status}`))
-        .replace("{pagume}", result.pagume);
-    }
+    const lang = page.state.lang || "en";
+    setLogNote(i18nT(lang, "logOverdueNote")
+      .replace("{status}", i18nT(lang, `status_${result.schedule.status}`))
+      .replace("{pagume}", result.pagume), false);
   });
   document.getElementById("log-restore")?.addEventListener("click", () => {
     page.restoreSample();
-    const note = document.getElementById("log-note");
-    if (note) note.textContent = i18nT(page.state.lang, "logRestored");
+    setLogNote(i18nT(page.state.lang, "logRestored"), false);
   });
   document.getElementById("log-undo")?.addEventListener("click", async () => {
     const result = await page.removeLastInjection();
-    const note = document.getElementById("log-note");
-    if (note) note.textContent = result.ok ? i18nT(page.state.lang, "logRemoved").replace("{date}", result.removed) : result.reason;
+    setLogNote(result.ok ? i18nT(page.state.lang, "logRemoved").replace("{date}", result.removed) : result.reason, !result.ok);
   });
   document.getElementById("print-card")?.addEventListener("click", () => {
     const card = page.printCardModel();

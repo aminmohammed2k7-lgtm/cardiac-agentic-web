@@ -42,7 +42,7 @@ export class AssistantMount {
     const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
     if (raced.timedOut) {
       AssistantMount.booting = false;
-      if (status) status.textContent = "The assistant did not finish loading. You can still use the page directly.";
+      if (status) status.textContent = "The assistant is still loading. The tables on this page still work.";
       setOriginBadge("page-only");
       if (retry) retry.hidden = false;
       work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
@@ -67,8 +67,13 @@ export class AssistantMount {
     const needsKey = AssistantMount.needsKey(booted.engine);
     if (status) {
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        ? "The tables work without a key. Add a model key below if you want the assistant to answer."
+        : "The assistant is connected. Your model key stays in this browser.";
+    }
+    const box = document.getElementById("assistant-diagnostic");
+    if (box) {
+      box.textContent = "";
+      box.hidden = true;
     }
     if (!needsKey) AssistantMount.greet();
     const retry = document.querySelector("#assistant-retry");
@@ -79,13 +84,18 @@ export class AssistantMount {
   }
 
   static failBoot(status, error) {
-    const detail = String(error?.message || "The assistant could not load. You can still use the page directly.")
+    const fallback = "The assistant could not load. The tables on this page still work.";
+    const detail = String(error?.message || fallback)
       .replace(/\b(?:sk-|gsk_|AIza|otari_|otk_)[A-Za-z0-9_-]{8,}\b/g, "[key removed]")
       .replace(/Bearer\s+\S+/gi, "Bearer [key removed]")
       .slice(0, 240);
-    if (status) status.textContent = detail;
+    if (status) status.textContent = fallback;
     const box = document.getElementById("assistant-diagnostic");
-    if (box) box.textContent = detail;
+    if (box) {
+      const extra = detail && detail !== fallback ? detail : "";
+      box.textContent = extra;
+      box.hidden = extra.length === 0;
+    }
     setOriginBadge("page-only");
     const retry = document.querySelector("#assistant-retry");
     if (retry) retry.hidden = false;
@@ -336,6 +346,11 @@ if (typeof window !== "undefined") {
   document.getElementById("assistant-retry")?.addEventListener("click", () => {
     const status = document.querySelector("#assistant-status");
     if (status) status.textContent = "The assistant is loading again.";
+    const box = document.getElementById("assistant-diagnostic");
+    if (box) {
+      box.textContent = "";
+      box.hidden = true;
+    }
     setOriginBadge("checking");
     AssistantMount.start();
   });

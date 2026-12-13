@@ -105,7 +105,7 @@ Origin 2, public reference:
 
 ## Screenshots and walkthrough
 
-The GitHub repository is public. A narrated walkthrough under 2 minutes has to be recorded by the entrant, in the entrant's own voice, with no AI voice or avatar. This repository does not invent that video or an Otari account email. Otari is one BYOK provider in the manifest. A sentence of Otari feedback belongs with that recording.
+The GitHub repository is public. A narrated walkthrough is supplied separately by the entrant, in the entrant's own voice. It is not stored in this repository, and this README does not invent a video or an Otari account email. Otari is one BYOK provider in the manifest.
 
 The patient workspace is the first view. Judge demos, the privacy inspector, and the Section 6 checks sit behind the "Judge and spec inspector" control so a clinic visit is not a spec dump.
 
@@ -186,6 +186,15 @@ node tools/agentify-website/scripts/check_partner.mjs https://cardiac-agentic-or
 
 `npm run check:partners` exited 0. Trusted Types enforcement is not on: no live response included `require-trusted-types-for`. The vendored file `runtime/trusted-types.js` only defines a policy named `agentify-website`. It is not required by CSP.
 
+What a caller should see on the current deployment:
+
+- Public agent files, `/.well-known/`, `/runtime/`, and `/bridge/` on Origin 1 send `access-control-allow-origin: *` and `cross-origin-resource-policy: cross-origin`.
+- Origin 1 `/` and `/index.html` send `access-control-allow-origin: https://cardiac-agentic-origin1.vercel.app` and `cross-origin-resource-policy: same-origin`. They do not send `*`.
+- Origin 2 sends `access-control-allow-origin: *` on `/` and on the bridge, with `frame-ancestors *`.
+- Neither origin sends `x-frame-options`.
+- Origin 1 `bridge/action-bridge.html` includes `frame-ancestors 'self' https://ethio-rhd-reference.vercel.app` and `access-control-allow-origin: *`.
+- Origin 1 `/` sends one `content-security-policy` that includes `connect-src` and `frame-src` for `https://ethio-rhd-reference.vercel.app`, `script-src 'self' blob:`, and `frame-ancestors 'none'`. `style-src` includes `'unsafe-inline'` because `runtime/ui.js` injects a style element. Scripts do not use `'unsafe-inline'` or `'unsafe-eval'`.
+
 Origin 2, read from Origin 1:
 
 ```text
@@ -211,16 +220,7 @@ Read: https://cardiac-agentic-origin1.vercel.app/bridge/agent-manifest.json (200
 OK: https://cardiac-agentic-origin1.vercel.app/cardiac_companion can be called from https://ethio-rhd-reference.vercel.app.
 ```
 
-`HEAD` the same day, on both roots, both manifests, both network files, both `links.json` files, both `agent-mcp.json` files, both `/.well-known/nsdeploy.json` files, both `/.well-known/nsdeploy-agent.json` files, both bridge manifests, and both `bridge/action-bridge.html` pages:
-
-- Each URL returned 200.
-- Each sent `access-control-allow-origin: *`, including the two HTML roots. At that moment `origin1-cardiac-companion/vercel.json` listed `*` only on the public artifact paths, not on `/`. The live root still sent `*` from the Vercel project settings.
-- None sent `x-frame-options`.
-- Origin 2 responses included `frame-ancestors *`.
-- Origin 1 `bridge/action-bridge.html` included `frame-ancestors 'self' https://ethio-rhd-reference.vercel.app`.
-- Origin 1 `/` and `/index.html` send one `content-security-policy` that includes `connect-src` and `frame-src` for `https://ethio-rhd-reference.vercel.app` and ends with `frame-ancestors 'none'`. A route that set only `frame-ancestors` replaced the catch-all policy, so the page rule now carries the full policy.
-
-That `HEAD` log is the earlier 2026-12-13 recording, before this repository removed the bare `https:` source, `'unsafe-inline'` on scripts, and `'unsafe-eval'`. The private page routes now also set `Access-Control-Allow-Origin` to `https://cardiac-agentic-origin1.vercel.app` so the file, not a dashboard wildcard, is the value a redeploy should send. Public artifacts stay `*`.
+An earlier check the same day, before `vercel.json` pinned the private page, still saw `*` on the Origin 1 HTML root from the project dashboard. That value is replaced when the route sets the same header. The private page is not a public CORS API. A route that set only `frame-ancestors` also replaced the catch-all policy, so the page rule carries the full policy.
 
 ## Built for this challenge vs vendored Cognizant runtime
 

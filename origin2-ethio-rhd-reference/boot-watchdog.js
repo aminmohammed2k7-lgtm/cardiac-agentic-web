@@ -7,8 +7,27 @@ function redactBootMessage(value) {
     .slice(0, 240);
 }
 
+function showBootFault(message) {
+  const box = document.getElementById("assistant-diagnostic");
+  if (box && !box.textContent) {
+    box.hidden = false;
+    box.textContent = `Assistant did not start: ${redactBootMessage(message)}`;
+  }
+  const badge = document.getElementById("mount-badge");
+  if (badge && badge.dataset.state === "checking") {
+    badge.dataset.state = "page-only";
+    badge.textContent = "Assistant unavailable";
+  }
+}
+
 window.addEventListener("error", (event) => {
   if (window.__assistantBoot.done) return;
-  const box = document.getElementById("assistant-diagnostic");
-  if (box && !box.textContent) box.textContent = `Assistant did not start: ${redactBootMessage(event && event.message)}`;
+  showBootFault(event && event.message);
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  if (window.__assistantBoot.done) return;
+  const reason = event && event.reason;
+  const message = reason && reason.message ? reason.message : "unhandled rejection";
+  showBootFault(message);
 });

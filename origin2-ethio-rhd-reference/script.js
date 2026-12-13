@@ -9,16 +9,17 @@ function mount(id, node) {
   }
 }
 
-function line(text) {
+function line(text, kind) {
   const node = document.createElement("p");
   node.textContent = text;
+  if (kind) node.className = kind;
   return node;
 }
 
 function showCalendar(value) {
   const wrap = document.createElement("div");
   if (!value?.ok) {
-    wrap.append(line(value?.reason || "Could not convert that date."));
+    wrap.append(line(value?.reason || "Could not convert that date.", "result-error"));
     return wrap;
   }
   wrap.append(line(`${value.gregorian} is ${value.label}.`));
@@ -28,7 +29,7 @@ function showCalendar(value) {
 function showDue(value) {
   const wrap = document.createElement("div");
   if (!value?.ok) {
-    wrap.append(line(value?.reason || "Could not compute that date."));
+    wrap.append(line(value?.reason || "Could not compute that date.", "result-error"));
     return wrap;
   }
   wrap.append(line(`Next date ${value.nextDue}, ${value.nextDueEthiopian.label}.`));
@@ -39,7 +40,7 @@ function showDue(value) {
 function showCenters(value) {
   const wrap = document.createElement("div");
   if (!value?.centers?.length) {
-    wrap.append(line(value?.note || "No centers matched."));
+    wrap.append(line(value?.note || "No centers matched.", "result-error"));
     return wrap;
   }
   for (const center of value.centers) {
@@ -56,7 +57,7 @@ function showCenters(value) {
 function showFoods(value) {
   const wrap = document.createElement("div");
   if (!value?.foods?.length) {
-    wrap.append(line("No foods matched."));
+    wrap.append(line("No foods matched.", "result-error"));
     return wrap;
   }
   for (const food of value.foods) {
@@ -103,7 +104,8 @@ if (typeof document !== "undefined") {
     mount("bpg-out", showDue(bpgNextDue({ lastInjection: sample.lastInjection, asOf: today })));
     mount("food-out", showFoods(vitaminKFoods({ query: "gomen", lang: "en" })));
     mount("center-out", showCenters(listCardiacCenters({ city: "Bahir Dar", lang: "om" })));
-    document.getElementById("try-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("try-heading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   });
 }
 

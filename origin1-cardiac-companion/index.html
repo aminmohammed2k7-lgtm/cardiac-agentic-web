@@ -23,15 +23,15 @@
   <header class="mast">
     <nav class="mast-row" aria-label="Site">
       <p class="mesh" data-i18n="mesh">Ethiopian cardiac follow-up</p>
-      <span class="badge">Origin 1</span>
-      <span class="badge badge-quiet">Private</span>
-      <span id="mount-badge" class="badge badge-quiet" data-state="ready">Ready on this device</span>
+      <span class="badge" data-i18n="placeBadge">This browser</span>
+      <span class="badge badge-quiet" data-i18n="privateBadge">Private record</span>
+      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Checking this page</span>
       <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
         <button type="button" data-lang="am" lang="am" aria-pressed="false">አማርኛ</button>
         <button type="button" data-lang="om" lang="om" aria-pressed="false">Afaan Oromo</button>
       </div>
-      <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Open Origin 2, Ethio RHD Reference <span class="sep">opens in a new tab</span></a>
+      <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Ethio RHD Reference <span class="sep">opens in a new tab</span></a>
     </nav>
     <h1>Cardiac Companion</h1>
     <p class="lede" data-i18n="lede">Your next injection, 12-month record, and clinic card stay in this browser. Nothing here is a dose or a diagnosis.</p>
@@ -55,7 +55,7 @@
           <p class="stat" id="adherence-pct">100%</p>
           <p id="adherence-class">adherent</p>
           <p id="received-expected">13 / 13</p>
-          <p id="adherence-flags"></p>
+          <p id="adherence-flags" hidden></p>
         </article>
         <article>
           <h2 data-i18n="recentLog">Recent log</h2>
@@ -78,7 +78,7 @@
             <label for="injection-date"><span data-i18n="injectionDate">Injection date</span></label>
             <input id="injection-date" name="date" type="date" required>
             <button type="submit" data-i18n="logInjection">Log injection</button>
-            <p id="log-note" role="status"></p>
+            <p id="log-note" role="status" hidden></p>
           </form>
         </article>
       </section>
@@ -90,8 +90,8 @@
         <h2 id="assistant-heading" data-i18n="assistantHeading">Ask Cardiac Companion</h2>
         <p data-i18n="assistantBody">Ask about the next injection, the 12-month record, or a clinic card. A public calendar or clinic question goes out only after you allow it. Your model key stays in this browser.</p>
         <p class="assistant-note" data-i18n="assistantNote">Chat text goes to the LLM provider only if you connect a BYOK key below. Website tool reads leave out the name, caregiver, phone, and hospital ID. The injection log is not sent to Origin 2. You confirm a logged injection before it is saved.</p>
-        <p id="assistant-status" role="status">Zero-key demos are ready on this page. A model key is optional.</p>
-        <p id="assistant-diagnostic" role="status"></p>
+        <p id="assistant-status" role="status">The schedule and clinic card work on this page. A model key is optional.</p>
+        <p id="assistant-diagnostic" class="assistant-diagnostic" role="status" hidden></p>
         <p><button type="button" id="assistant-retry" data-i18n="assistantRetry" hidden>Try the assistant again</button></p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
@@ -107,6 +107,7 @@
     <div id="judge-inspector" hidden>
       <section class="panel" aria-labelledby="demo-heading">
         <div class="section-head">
+          <p class="kicker">Origin 1. The public reference is Ethio RHD Reference.</p>
           <h2 id="demo-heading" data-i18n="demoHeading">Judge demos</h2>
           <p data-i18n="demoIntro">Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.</p>
           <p data-i18n="judgeReady">Zero-key demos ready. These checks do not need a model key.</p>
@@ -204,7 +205,7 @@
     </div>
     <footer class="site-foot">
       <p>Not a medical device. The sample log stays in this browser.</p>
-      <a href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Partner origin <span class="sep">opens in a new tab</span></a>
+      <a href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Ethio RHD Reference <span class="sep">opens in a new tab</span></a>
     </footer>
   </main>
 </body>

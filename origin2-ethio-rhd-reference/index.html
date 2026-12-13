@@ -23,13 +23,12 @@
   <header class="mast">
     <nav class="mast-row" aria-label="Site">
       <p class="mesh">Ethiopian cardiac follow-up</p>
-      <span class="badge">Origin 2</span>
-      <span class="badge badge-quiet">Public reference</span>
-      <span id="mount-badge" class="badge badge-quiet" data-state="ready">Reference ready</span>
-      <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Open Origin 1, Cardiac Companion <span class="sep">opens in a new tab</span></a>
+      <span class="badge">Public reference</span>
+      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant starting</span>
+      <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Cardiac Companion <span class="sep">opens in a new tab</span></a>
     </nav>
     <h1>Ethio RHD Reference</h1>
-    <p class="lede">This origin is the reference publisher. Origin 1 may ask it one public question after the visitor allows the call. Calendar, 28-day benzathine penicillin dates, vitamin K notes, and follow-up centers are below. The front agent is <code>reference_guide</code>. No patient record is stored. Not a medical device.</p>
+    <p class="lede">Public Ethiopian calendar, a 28-day penicillin date, vitamin K notes, and cardiac follow-up centers. No patient record is stored here. Not a medical device. Cardiac Companion may ask one public question after the visitor allows it.</p>
     <p class="mast-action"><button type="button" id="run-reference">Run the four reference reads</button></p>
   </header>
   <main id="main" tabindex="-1">
@@ -192,7 +191,7 @@
       <p><code>reference_guide</code> answers from the tables above. Other agent sites can call this network. It shares only these public reads.</p>
       <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record.</p>
       <p id="assistant-status" role="status">The reference tables are ready. A model key is optional.</p>
-      <p id="assistant-diagnostic" role="status"></p>
+      <p id="assistant-diagnostic" class="assistant-diagnostic" role="status" hidden></p>
       <p><button type="button" id="assistant-retry" hidden>Try the assistant again</button></p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -204,12 +203,17 @@
       </div>
     </section>
     <footer class="site-foot">
-      <a href="./agent-manifest.json">agent-manifest.json</a>
-      <a href="./ethio_rhd_reference.network.json">ethio_rhd_reference.network.json</a>
-      <a href="./links.json">links.json</a>
-      <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
-      <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
-      <a href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Partner origin <span class="sep">opens in a new tab</span></a>
+      <details class="spec-fold">
+        <summary>Spec files</summary>
+        <nav aria-label="Spec files">
+          <a href="./agent-manifest.json">agent-manifest.json</a>
+          <a href="./ethio_rhd_reference.network.json">ethio_rhd_reference.network.json</a>
+          <a href="./links.json">links.json</a>
+          <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+          <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
+        </nav>
+      </details>
+      <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/" target="_blank" rel="noopener noreferrer">Cardiac Companion <span class="sep">opens in a new tab</span></a>
     </footer>
   </main>
 </body>

@@ -70,10 +70,20 @@ button, [role="button"] { cursor: pointer; }
 .badge-quiet { border-color: var(--line); color: var(--muted); background: transparent; }
 .peer-link {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
   color: var(--forest);
   font-family: var(--sans);
   font-size: 0.92rem;
   text-decoration-thickness: 1px;
+}
+.peer-link:hover, .peer-link:focus-visible {
+  color: #fffaf3;
+  background: var(--forest);
+  text-decoration: none;
 }
 .site-foot { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 4px 0 28px; font-family: var(--sans); }
 .site-foot a { color: var(--forest); }
@@ -136,6 +146,21 @@ label { display: grid; gap: 6px; margin: 8px 0; font-family: var(--sans); font-s
 .result { margin-top: 10px; }
 .result p { margin: 4px 0; }
 .result-empty { margin: 0; color: var(--muted); }
+.result-error { margin: 0; color: var(--terracotta); font-weight: 600; }
+#assistant-diagnostic:not([hidden]) { color: #7c2f24; }
+#mount-badge[data-state="checking"],
+#mount-badge[data-state="needs-key"],
+#mount-badge[data-state="page-only"] { color: #7c2f24; border-color: #7c2f24; }
+#mount-badge[data-state="ready"] { color: var(--forest); border-color: var(--forest); }
+.spec-fold { flex-basis: 100%; }
+.spec-fold summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--forest);
+}
+.spec-fold nav { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 0 0 8px; }
 .site-foot {
   display: flex;
   flex-wrap: wrap;
@@ -161,7 +186,14 @@ label { display: grid; gap: 6px; margin: 8px 0; font-family: var(--sans); font-s
 .receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 button:hover:not(:disabled) { filter: brightness(1.08); }
 button:active:not(:disabled) { transform: translateY(1px); }
-button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  background: #e7dfd4;
+  color: #5c534c;
+  border: 1px solid var(--border-control);
+  filter: none;
+}
 .button-quiet { background: transparent; color: var(--forest); border: 1px solid var(--border-control); }
 #agent-app { --ns-primary: #8c3b2a; --ns-accent: #1b4336; --ns-bg: #fffaf3; --ns-fg: #241910; }
 .skip-link {

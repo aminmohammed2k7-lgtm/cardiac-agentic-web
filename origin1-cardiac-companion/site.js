@@ -57,7 +57,7 @@ export class AssistantMount {
     const raced = await withBootDeadline(work, 20000);
     if (raced.timedOut) {
       AssistantMount.booting = false;
-      if (status) status.textContent = i18nT(uiLang, "assistantTimeout");
+      setAssistantStatus("assistantTimeout");
       work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
         AssistantMount.failBoot(status, error);
       });
@@ -78,9 +78,8 @@ export class AssistantMount {
     AssistantMount.defaultConsent = booted.engine.onConsent;
     booted.engine.onConsent = AssistantMount.consent;
     const needsKey = AssistantMount.needsKey(booted.engine);
-    if (status) {
-      status.textContent = needsKey ? i18nT(uiLang, "assistantNeedsKey") : i18nT(uiLang, "assistantReady");
-    }
+    setAssistantStatus(needsKey ? "assistantNeedsKey" : "assistantReady");
+    showDiagnostic("");
     setMountBadge(needsKey ? "needs-key" : "ready");
     installPeerScrub(booted.engine);
     AssistantMount.greet();
@@ -92,9 +91,8 @@ export class AssistantMount {
 
   static failBoot(status, error) {
     const detail = redactSecrets(error?.message || "The assistant script failed.").slice(0, 240);
-    if (status) status.textContent = i18nT(uiLang, "assistantFailed");
-    const box = document.getElementById("assistant-diagnostic");
-    if (box) box.textContent = detail;
+    setAssistantStatus("assistantFailed");
+    showDiagnostic(detail);
     setMountBadge("page-only");
     const retry = document.querySelector("#assistant-retry");
     if (retry) retry.hidden = false;
@@ -516,8 +514,8 @@ function mountJudgeDemo() {
   document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
   document.getElementById("section6-run")?.addEventListener("click", () => runSection6({ live: true }));
   document.getElementById("assistant-retry")?.addEventListener("click", () => {
-    const status = document.querySelector("#assistant-status");
-    if (status) status.textContent = i18nT(uiLang, "assistantLoading");
+    setAssistantStatus("assistantLoading");
+    showDiagnostic("");
     setMountBadge("checking");
     AssistantMount.start();
   });
@@ -777,6 +775,28 @@ function labelFor(key) {
   return (UI[uiLang] && UI[uiLang][key]) || UI.en[key];
 }
 
+function showDiagnostic(text) {
+  const box = document.getElementById("assistant-diagnostic");
+  if (!box) return;
+  const clean = String(text || "").trim();
+  box.textContent = clean;
+  box.hidden = clean.length === 0;
+}
+
+let assistantStatusKey = "connecting";
+
+function setAssistantStatus(key) {
+  assistantStatusKey = key;
+  paintAssistantStatus();
+}
+
+function paintAssistantStatus() {
+  const status = document.querySelector("#assistant-status");
+  if (!status || !assistantStatusKey) return;
+  const text = i18nT(uiLang, assistantStatusKey);
+  if (text && text !== assistantStatusKey) status.textContent = text;
+}
+
 function setMountBadge(state) {
   const badge = document.getElementById("mount-badge");
   if (!badge) return;
@@ -934,6 +954,7 @@ function applyLang(lang) {
   if (!currentReceipt) fillScrubPlaceholder();
   const badge = document.getElementById("mount-badge");
   if (badge?.dataset.state) setMountBadge(badge.dataset.state);
+  paintAssistantStatus();
   paintSection6();
 }
 
@@ -1247,6 +1268,6 @@ if (typeof window !== "undefined") {
   installByokModelSync();
   runSection6({ live: false }).catch((error) => {
     const status = document.getElementById("section6-status");
-    if (status) status.textContent = error?.message || "The read-only checks could not start.";
+    if (status) status.textContent = redactSecrets(error?.message || "The read-only checks could not start.").slice(0, 240);
   });
 }
