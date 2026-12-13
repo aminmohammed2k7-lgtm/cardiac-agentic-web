@@ -4,7 +4,7 @@
 
 const PHONE = /(?:\+251|00251)(?:[\s.-]*\d){9}\b|\b0[79]\d{8}\b/g;
 const HOSPITAL_ID = /\b(?:CCE|TASH|TGSH|FHSH|UOG|UOGH|MRN|HID|PID|HOSP)[-:\s/]?\d{3,}\b/gi;
-const LABELED_NAME = /(?:\bmy name is\b|\bi am\b|\bpatient(?:'s)? name is\b|\bname\s*[:：]\s*|\bስሜ\s*|\bmaqaan\s+koo\s+)([A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*(?:\s+[A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*){0,3})/gi;
+const LABELED_NAME = /(?:\bmy name is\s+|\bi am\s+|\bpatient(?:'s)? name is\s+|\b(?:my )?caregiver(?:'s)?(?: name)? is\s+|\bcaregiver\s*[:：]\s*|\bname\s*[:：]\s*|\bስሜ\s*|\bmaqaan\s+koo\s+)([A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*(?:\s+[A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*){0,3})/gi;
 
 function scrubString(text, knownNames) {
   const redactions = [];
@@ -37,7 +37,7 @@ function namesOf(options = {}) {
   return options.knownNames || [];
 }
 
-/** Return text with phones, hospital ids, known names, and labeled names removed. */
+/** Return text with phones, hospital IDs, known names, caregiver labels, and other labeled names removed. */
 export function scrubText(text, options = {}) {
   return scrubString(text, namesOf(options)).text;
 }

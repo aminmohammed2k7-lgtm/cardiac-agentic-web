@@ -134,7 +134,20 @@ h3 { font-size: 1.05rem; font-weight: 560; }
   color: var(--forest);
   border: 1px solid var(--forest);
 }
-button:disabled { cursor: not-allowed; opacity: 0.55; }
+.sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+[hidden] { display: none !important; }
+.package-links { margin: 8px 0 0; padding-left: 1.1rem; }
+.package-links a { color: var(--forest); }
 .demo-result { margin-top: 14px; background: #f7f3ea; border-radius: 12px; padding: 14px 16px; }
 .demo-result ul { margin: 8px 0 0; padding-left: 1.1rem; }
 .demo-result li { margin: 4px 0; }

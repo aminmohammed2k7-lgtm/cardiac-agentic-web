@@ -55,6 +55,27 @@ test("redactAndReport returns scrubbed text and kind counts", () => {
   assert.ok(report.redactions.some((item) => item.kind === "name" && item.count >= 1));
 });
 
+test("caregiver name never survives scrubbing", () => {
+  const named = scrubText("Please tell Almaz Tadesse the next date.", { knownNames: ["Abebe Bekele", "Almaz Tadesse"] });
+  assert.equal(named.includes("Almaz"), false);
+  assert.equal(named.includes("Tadesse"), false);
+  const labeled = scrubText("My caregiver is Almaz Tadesse. Which foods are high in vitamin K?", {});
+  assert.equal(labeled.includes("Almaz"), false);
+  assert.equal(labeled.includes("Tadesse"), false);
+  assert.equal(labeled.includes("vitamin K"), true);
+  assert.match(labeled, /caregiver is \[name removed\]/i);
+  const patient = scrubText("My name is Abebe Bekele. Which foods are high in vitamin K?", {});
+  assert.equal(patient.includes("Abebe"), false);
+  assert.equal(patient.includes("vitamin K"), true);
+  assert.equal(scrubPii("My name is Abebe Bekele. Which foods are high in vitamin K?", {}).text, patient);
+  const structured = scrubPii(
+    { caregiver: "Almaz Tadesse", note: "Ask Almaz Tadesse about vitamin K." },
+    { knownNames: ["Almaz Tadesse"] },
+  );
+  assert.equal("caregiver" in structured.value, false);
+  assert.equal(JSON.stringify(structured.value).includes("Almaz"), false);
+});
+
 test("findIdentifiers lists phones, hospital ids, and names without changing the text", () => {
   const sample = SAMPLES[0];
   const found = findIdentifiers(sample.text, sample);

@@ -136,7 +136,20 @@ label { display: grid; gap: 6px; margin: 8px 0; font-family: var(--sans); font-s
 .site-foot a { color: var(--forest); }
 .pair { display: grid; gap: 2px; margin: 8px 0; }
 .pair dt { font-family: var(--sans); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--terracotta); }
+.sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { cursor: not-allowed; opacity: 0.55; }
 .button-quiet { background: transparent; color: var(--forest); border: 1px solid var(--forest); }
 #agent-app { --ns-primary: #8c3b2a; --ns-accent: #1b4336; --ns-bg: #fffaf3; --ns-fg: #241910; }

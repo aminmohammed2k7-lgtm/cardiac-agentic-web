@@ -36,6 +36,15 @@ test("Origin 1 language packs share the same keys", () => {
   assert.deepEqual(Object.keys(STRINGS.om).sort(), keys);
   assert.ok(keys.includes("demoPagumeProof"));
   assert.match(STRINGS.en.demoPagumeProof, /computed on this device/);
+  const html = readFileSync(path.join(root, "origin1-cardiac-companion/index.html"), "utf8");
+  assert.match(html, /name, caregiver, phone, and hospital ID/);
+  assert.match(html, /Zero-key demos ready/);
+  assert.match(html, /aria-disabled="true"/);
+  assert.match(html, /packages\/oaw-pii-boundary/);
+  assert.match(html, /packages\/oaw-ethiopian-calendar/);
+  assert.match(html, /packages\/oaw-privacy-receipt/);
+  assert.match(html, /id="section6-run"/);
+  assert.equal(html.includes("Assistant loading"), false);
 });
 
 test("both origins send nosniff and do not block the Origin 2 bridge", () => {

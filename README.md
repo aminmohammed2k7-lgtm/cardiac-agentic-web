@@ -50,11 +50,11 @@ Create two projects from this repository.
 1. Origin 1: root directory `origin1-cardiac-companion`, production domain `cardiac-agentic-origin1.vercel.app`.
 2. Origin 2: root directory `origin2-ethio-rhd-reference`, production domain `ethio-rhd-reference.vercel.app`.
 
-`vercel.json` in each root sets `Access-Control-Allow-Origin: *` for every path so a caller can read the manifest, network JSON, `links.json`, and the action bridge. No server function is required.
+Origin 2 sets `Access-Control-Allow-Origin: *` on every path. Origin 1 sets it on the public agent files (`agent-manifest.json`, `cardiac_companion.network.json`, `links.json`, `agent-mcp.json`), `/.well-known/`, `/runtime/`, and `/bridge/`. The private page is not a CORS API. No server function is required. Neither content security policy includes `require-trusted-types-for`. The vendored runtime ships a Trusted Types policy named `agentify-website`, but this deployment does not turn enforcement on. Adding that directive would risk blanking the chat wherever the vendored runtime writes HTML, so it stays off.
 
 ## Linked site
 
-Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. `care_front_agent` is instructed not to put names, phone numbers, or hospital IDs in the request, and to ask `privacy_safety_guard` first. Every real call still passes through `packages/oaw-pii-boundary` before the peer session runs, and the page records a SHA-256 digest of the sanitized payload. `Page.peerPreview` also runs `preparePeerCall`, which strips those fields in code before it builds a payload object. The nsdeploy link protocol does not enforce that boundary. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
+Origin 1 calls `https://ethio-rhd-reference.vercel.app/ethio_rhd_reference` (`ethio_rhd_reference` on the consent card, host `ethio-rhd-reference.vercel.app`). The card shows the partner label, the host, and the first 140 characters of the request. **Always allow** skips the card for that host until reload. `care_front_agent` is instructed not to put the name, caregiver, phone, or hospital ID in the request, and to ask `privacy_safety_guard` first. Every real call still passes through `packages/oaw-pii-boundary` before the peer session runs, and the page records a SHA-256 digest of the sanitized payload. `Page.peerPreview` also runs `preparePeerCall`, which strips those fields in code before it builds a payload object. The nsdeploy link protocol does not enforce that boundary. The reference network then runs in this browser on the visitor's key. Origin 2's bridge shares four read-only actions with any caller. It shares no write.
 
 The 28-day Pagume example on Origin 1 is computed locally from the last injection plus 28 days. It is not a delegated lookup, and the demo does not write it into the log. Origin 2 publishes the same calendar conversion. After consent, only the sanitized question is sent there.
 
@@ -130,7 +130,7 @@ curl -I https://cardiac-agentic-origin1.vercel.app/bridge/action-bridge.html
 curl -I https://ethio-rhd-reference.vercel.app/bridge/action-bridge.html
 ```
 
-Look for `access-control-allow-origin: *`. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1 allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`.
+Look for `access-control-allow-origin: *`. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1's bridge allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`. Origin 1's private page sends `frame-ancestors 'none'`.
 
 That script runs, in order:
 
@@ -140,6 +140,44 @@ node tools/agentify-website/scripts/check_partner.mjs https://cardiac-agentic-or
 ```
 
 `npm test` does not call these URLs.
+
+### Recorded live check, 2026-12-13
+
+`npm run check:partners` exited 0. Trusted Types enforcement is not on: no live response included `require-trusted-types-for`. The vendored file `runtime/trusted-types.js` only defines a policy named `agentify-website`. It is not required by CSP.
+
+Origin 2, read from Origin 1:
+
+```text
+Read: https://ethio-rhd-reference.vercel.app/agent-manifest.json (200)
+Read: https://ethio-rhd-reference.vercel.app/ethio_rhd_reference.network.json (200)
+Read: https://ethio-rhd-reference.vercel.app/links.json (200)
+Read: https://ethio-rhd-reference.vercel.app/bridge/action-bridge.html (200)
+Read: https://ethio-rhd-reference.vercel.app/runtime/action-bridge.js (200)
+Read: https://ethio-rhd-reference.vercel.app/bridge/agent-manifest.json (200)
+Read: https://ethio-rhd-reference.vercel.app/bridge/bridge-actions.js (200)
+OK: https://ethio-rhd-reference.vercel.app/ethio_rhd_reference can be called from https://cardiac-agentic-origin1.vercel.app.
+```
+
+Origin 1, read from Origin 2:
+
+```text
+Read: https://cardiac-agentic-origin1.vercel.app/agent-manifest.json (200)
+Read: https://cardiac-agentic-origin1.vercel.app/cardiac_companion.network.json (200)
+Read: https://cardiac-agentic-origin1.vercel.app/links.json (200)
+Read: https://cardiac-agentic-origin1.vercel.app/bridge/action-bridge.html (200)
+Read: https://cardiac-agentic-origin1.vercel.app/runtime/action-bridge.js (200)
+Read: https://cardiac-agentic-origin1.vercel.app/bridge/agent-manifest.json (200)
+OK: https://cardiac-agentic-origin1.vercel.app/cardiac_companion can be called from https://ethio-rhd-reference.vercel.app.
+```
+
+`HEAD` the same day, on both roots, both manifests, both network files, both `links.json` files, both `agent-mcp.json` files, both `/.well-known/nsdeploy.json` files, both `/.well-known/nsdeploy-agent.json` files, both bridge manifests, and both `bridge/action-bridge.html` pages:
+
+- Each URL returned 200.
+- Each sent `access-control-allow-origin: *`, including the two HTML roots. `origin1-cardiac-companion/vercel.json` lists that header on the public artifact paths, not on `/`. The live root response still sent it.
+- None sent `x-frame-options`.
+- Origin 2 responses included `frame-ancestors *`.
+- Origin 1 `bridge/action-bridge.html` included `frame-ancestors 'self' https://ethio-rhd-reference.vercel.app`.
+- Origin 1 `/` and `/index.html` sent `content-security-policy: frame-ancestors 'none'`.
 
 ## Built for this challenge vs vendored Cognizant runtime
 

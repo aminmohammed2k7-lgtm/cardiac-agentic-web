@@ -15,7 +15,7 @@
       <p class="mesh">Ethiopian cardiac follow-up</p>
       <span class="badge">Origin 2</span>
       <span class="badge badge-quiet">Public reference</span>
-      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant loading</span>
+      <span id="mount-badge" class="badge badge-quiet" data-state="ready">Reference ready</span>
       <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/">Open Origin 1, Cardiac Companion</a>
     </div>
     <h1>Ethio RHD Reference</h1>
@@ -162,12 +162,12 @@
     <section class="panel" aria-labelledby="scrub-heading">
       <div class="section-head">
         <h2 id="scrub-heading">Scrubbed before this origin answers</h2>
-        <p>Origin 1 removes the name, phone, and hospital id before a call. This origin stores no patient record. The placeholders below are not a real person.</p>
+        <p>Origin 1 removes the name, caregiver, phone, and hospital ID before a call. This origin stores no patient record. The placeholders below are not a real person.</p>
       </div>
       <dl id="scrub-fields">
-        <div class="pair"><dt>Stays on Origin 1</dt><dd>[patient name], [+251 phone], [hospital ID]</dd></div>
-        <div class="pair"><dt>Question this origin may receive</dt><dd>What is the next 28-day date after a benzathine penicillin injection?</dd></div>
-        <div class="pair"><dt>Sent from this origin</dt><dd>No patient record is sent.</dd></div>
+        <div class="pair"><dt>Stays on Origin 1<span class="sep">: </span></dt><dd>[patient name], [caregiver name], [+251 phone], [hospital ID]</dd></div>
+        <div class="pair"><dt>Question this origin may receive<span class="sep">: </span></dt><dd>What is the next 28-day date after a benzathine penicillin injection?</dd></div>
+        <div class="pair"><dt>Sent from this origin<span class="sep">: </span></dt><dd>No patient record is sent.</dd></div>
       </dl>
       <p><a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/">Open Origin 1 to run a consented call</a></p>
     </section>
@@ -176,7 +176,7 @@
       <h2 id="assistant-heading">Ask Ethio RHD Reference</h2>
       <p><code>reference_guide</code> answers from the tables above. Other agent sites can call this network. It shares only these public reads.</p>
       <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record.</p>
-      <p id="assistant-status" role="status">The assistant is loading. The page stays usable if it does not finish.</p>
+      <p id="assistant-status" role="status">The reference tables are ready. A model key is optional.</p>
       <p><button type="button" id="assistant-retry" hidden>Try the assistant again</button></p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>

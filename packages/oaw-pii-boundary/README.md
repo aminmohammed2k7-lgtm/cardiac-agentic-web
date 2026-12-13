@@ -2,7 +2,7 @@
 
 Zero-dependency MIT module for text a page may delegate to another origin. MVP Profile 0.3 Section 5. It does not send anything. The caller decides what to do with the scrubbed string.
 
-It matches `packages/core-tools/safety-pii-guard.mjs` on phones, hospital ids, known names, and labeled names (English, Amharic `ስሜ`, Afaan Oromo `maqaan koo`).
+It matches `packages/core-tools/safety-pii-guard.mjs` on phones, hospital IDs, known names, and labeled names, including `my name is`, `my caregiver is`, Amharic `ስሜ`, and Afaan Oromo `maqaan koo`. A structured `caregiver` field is dropped by the core guard. The link protocol does not enforce this scrub.
 
 ## Install
 
@@ -20,7 +20,7 @@ Inside this repository the import path is `packages/oaw-pii-boundary/index.mjs`.
 ```js
 import { findIdentifiers, redactAndReport, scrubText } from "oaw-pii-boundary";
 
-const request = "My name is Abebe Bekele. Please call +251911234567. Hospital id TASH-10428. Which foods are high in vitamin K?";
+const request = "My name is Abebe Bekele. Please call +251911234567. Hospital ID TASH-10428. Which foods are high in vitamin K?";
 const knownNames = ["Abebe Bekele"];
 
 const found = findIdentifiers(request, { knownNames });

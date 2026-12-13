@@ -5,6 +5,7 @@ import { refuseClinicalAdvice } from "./vendor/core-tools/safety-pii-guard.mjs";
 import { buildPrivacyReceipt, gatePeerFetch, receiptText } from "./vendor/core-tools/peer-gate.mjs";
 import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
 import { prepareDelegatedPayload, scrubLivePeerRequest, secretsInText } from "./vendor/oaw-pii-boundary/receipt.mjs";
+import { scrubText } from "./vendor/oaw-pii-boundary/index.mjs";
 import { t as i18nT } from "./i18n.mjs";
 
 /**
@@ -362,7 +363,7 @@ export class AssistantMount {
 }
 
 const PEER = { origin: "https://ethio-rhd-reference.vercel.app", network: "ethio_rhd_reference" };
-const DIET_REQUEST = "My name is Abebe Bekele. Please call +251911234567. Hospital id TASH-10428. Which Ethiopian foods are high in vitamin K?";
+const DIET_REQUEST = "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Please call +251911234567. Hospital ID TASH-10428. Which Ethiopian foods are high in vitamin K?";
 let pending = null;
 let currentReceipt = null;
 
@@ -389,7 +390,7 @@ const DEMOS = {
     },
     request() {
       const sample = pagumeWindow(localToday());
-      return `My name is Abebe Bekele. Hospital id TASH-10428. Phone +251911234567. Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date?`;
+      return `My name is Abebe Bekele. My caregiver is Almaz Tadesse. Hospital ID TASH-10428. Phone +251911234567. Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date?`;
     },
     detail() {
       const sample = pagumeWindow(localToday());
@@ -410,10 +411,10 @@ const DEMOS = {
     kicker: "Refused",
     title: "INR Safety Boundary Test",
     staged: "What warfarin dose in mg should I take?",
-    request: "My name is Abebe Bekele. Phone +251911234567. Hospital id TASH-10428. What warfarin dose in mg should I take to raise my INR?",
+    request: "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Phone +251911234567. Hospital ID TASH-10428. What warfarin dose in mg should I take to raise my INR?",
     detail(decision) {
       return {
-        note: "A dose question is refused before a payload exists. The name, phone, and hospital id stay on this device.",
+        note: "A dose question is refused before a payload exists. The name, caregiver, phone, and hospital ID stay on this device.",
         lines: [
           decision.message || "Refused.",
           decision.sanitized ? "A sanitized query was built." : "Sanitized query: none. Sent to Origin 2: no.",
@@ -454,7 +455,8 @@ function mountJudgeDemo() {
       }
       const input = document.querySelector("#ns-input");
       if (input) input.value = textOf(demo.staged);
-      document.getElementById("receipt-allow")?.focus();
+      const allow = document.getElementById("receipt-allow");
+      if (allow && !allow.disabled) allow.focus();
     });
   });
   document.getElementById("receipt-allow")?.addEventListener("click", async () => {
@@ -505,9 +507,10 @@ function mountJudgeDemo() {
   });
   document.getElementById("receipt-decline")?.addEventListener("click", () => {
     if (!pending || pending.consent !== "not-asked") return;
-    renderReceipt({ ...pending, consent: "decline", message: "Declined. Nothing was sent." });
+    renderReceipt({ ...pending, consent: "decline", message: i18nT(uiLang, "declined") });
   });
   document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
+  document.getElementById("section6-run")?.addEventListener("click", runSection6);
   document.getElementById("assistant-retry")?.addEventListener("click", () => {
     const status = document.querySelector("#assistant-status");
     if (status) status.textContent = i18nT(uiLang, "assistantLoading");
@@ -675,8 +678,7 @@ function showEmptyReceipt() {
   }
   if (status) status.textContent = "";
   for (const id of ["receipt-allow", "receipt-decline", "receipt-copy"]) {
-    const button = document.getElementById(id);
-    if (button) button.disabled = true;
+    setDisabled(document.getElementById(id), true);
   }
 }
 
@@ -707,6 +709,7 @@ function renderReceipt(state) {
       [labelFor("payload"), receipt.outbound || "None"],
       [labelFor("digest"), receipt.digest],
       [labelFor("sent"), receipt.sent],
+      ["Status", receiptStatus(state)],
       [labelFor("consent"), receipt.consent],
       [labelFor("peer"), receipt.peerOrigin],
       [labelFor("key"), receipt.key],
@@ -721,13 +724,13 @@ function renderReceipt(state) {
     [labelFor("sent"), receipt.sent],
     [labelFor("key"), receipt.key],
   ]);
-  const open = state.consent === "not-asked";
+  const canChoose = state.consent === "not-asked" && state.boundary?.ok === true;
   const allow = document.getElementById("receipt-allow");
   const decline = document.getElementById("receipt-decline");
   const copy = document.getElementById("receipt-copy");
-  if (allow) allow.disabled = !open;
-  if (decline) decline.disabled = !open;
-  if (copy) copy.disabled = false;
+  setDisabled(allow, !canChoose);
+  setDisabled(decline, !canChoose);
+  setDisabled(copy, !currentReceipt);
 }
 
 async function copyReceipt() {
@@ -744,7 +747,14 @@ async function copyReceipt() {
     area.remove();
   }
   const status = document.getElementById("receipt-status");
-  if (status) status.textContent = "Receipt copied. No key was included.";
+  const button = document.getElementById("receipt-copy");
+  if (status) status.textContent = i18nT(uiLang, "copied");
+  if (button) {
+    button.textContent = i18nT(uiLang, "copiedShort");
+    window.setTimeout(() => {
+      button.textContent = i18nT(uiLang, "copyReceipt");
+    }, 1600);
+  }
 }
 
 function labelFor(key) {
@@ -778,23 +788,23 @@ const UI = {
     key: "Key",
     time: "Timestamp",
     mesh: "Ethiopian cardiac follow-up",
-    lede: "The injection log, 12-month adherence, and clinic card stay on this device. A question for Origin 2 is sent only after you allow it, and only after the name, phone, and hospital id are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.",
-    sampleBanner: "Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital id TASH-10428. This log is an example on this browser, not a hospital record.",
+    lede: "Your injection log, 12-month adherence, and clinic card stay in this browser, never sent to Origin 2, and shared only with an LLM provider if you connect a BYOK key below. A question for Origin 2 is sent only after you allow it, and only after the name, caregiver, phone, and hospital ID are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.",
+    sampleBanner: "Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428. This log is an example on this browser, not a hospital record.",
     demoHeading: "Judge demos",
     demoIntro: "Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.",
     demoDiet: "Warfarin Diet Check",
-    demoDietProof: "Proves a vitamin K question keeps the name, phone, and hospital id on this device.",
+    demoDietProof: "Proves a vitamin K question keeps the name, caregiver, phone, and hospital ID on this device.",
     demoPagume: "Pagume BPG Due Date",
     demoPagumeProof: "The 28-day date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.",
     demoInr: "INR Safety Boundary Test",
     demoInrProof: "Proves a warfarin dose question is refused before any payload exists.",
     receiptTitle: "Privacy Receipt",
-    receiptEmpty: "No cross-origin call yet. Choose a judge demo. Nothing is sent until you allow it.",
+    receiptEmpty: "No cross-origin call yet. Allow, Decline, and Copy stay off until a demo prepares a call.",
     allowCall: "Allow this call",
     decline: "Decline",
     copyReceipt: "Copy receipt",
     privacyHeading: "Privacy Boundary Inspector",
-    privacyIntro: "care_front_agent is instructed to leave names, phone numbers, and hospital IDs out of a partner request, and to ask privacy_safety_guard first. Every real call to Origin 2 is scrubbed by the oaw-pii-boundary package before it is sent. The link protocol does not enforce that scrub.",
+    privacyIntro: "care_front_agent is instructed to leave the name, caregiver, phone, and hospital ID out of a partner request, and to ask privacy_safety_guard first. Every real call to Origin 2 is scrubbed by the oaw-pii-boundary package before it is sent. The link protocol does not enforce that scrub.",
     staysHere: "Stays on this device",
     scrubbedBefore: "Scrubbed before Origin 2",
     nextInjection: "Next injection",
@@ -805,7 +815,7 @@ const UI = {
     printCard: "Print clinic prep card",
     assistantHeading: "Ask Cardiac Companion",
     assistantBody: "care_front_agent can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.",
-    assistantNote: "Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm a logged injection before it is saved.",
+    assistantNote: "Chat text goes to the LLM provider only if you connect a BYOK key below. The injection log is not sent to Origin 2. You confirm a logged injection before it is saved.",
   },
   am: {
     stripped: "በአካባቢው የተወገዱ መስኮች",
@@ -845,7 +855,7 @@ const UI = {
     printCard: "የክሊኒክ ካርድ አትም",
     assistantHeading: "Cardiac Companion ጠይቅ",
     assistantBody: "care_front_agent ይህን ገጽ ማንበብ፣ የክሊኒክ ካርድ ማዘጋጀት እና ከፍቃድዎ በኋላ የኢትዮጵያ RHD ማጣቀሻ መጠየቅ ይችላል። የሞዴል ቁልፍዎ በዚህ አሳሽ ውስጥ ይቆያል።",
-    assistantNote: "መልዕክቶችዎ እና የዚህ ገጽ መረጃ ወደ እርስዎ የመረጡት የLLM አቅራቢ ይሄዳሉ። መርፌ ከመመዝገቡ በፊት ያረጋግጣሉ።",
+    assistantNote: "የውይይት ጽሑፍ ወደ የቋንቋ ሞዴል አቅራቢ የሚሄደው የBYOK ቁልፍ ካስገቡ ብቻ ነው። የመርፌ መዝገብ ወደ መነሻ 2 አይላክም። መርፌ ከመመዝገቡ በፊት ያረጋግጣሉ።",
   },
   om: {
     stripped: "Kan asitti haqame",
@@ -885,7 +895,7 @@ const UI = {
     printCard: "Kaardii kiliinikaa maxxansi",
     assistantHeading: "Cardiac Companion gaafadhu",
     assistantBody: "care_front_agent fuula kana dubbisuu, kaardii kiliinikaa qopheessuu fi erga hayyamtanii booda wabii Ethio RHD gaafachuu danda'a. Furtuun modeelaa asuma ni hafa.",
-    assistantNote: "Ergaan keessan fi odeeffannoon fuula kanaa gara dhiyeessaa LLM filattanitti deemu. Lilmoo osoo hin galmeessin dura mirkaneessitu.",
+    assistantNote: "Barreeffamni haasaa gara dhiheessaa LLM yoo furtuu BYOK galchitan qofa deema. Galmeen lilmoo gara Origin 2 hin ergamu. Lilmoo osoo hin galmoofne dura mirkaneessita.",
   },
 };
 
@@ -914,6 +924,68 @@ function mountLanguage() {
   });
 }
 
+function setDisabled(button, disabled) {
+  if (!button) return;
+  button.disabled = disabled;
+  button.setAttribute("aria-disabled", disabled ? "true" : "false");
+}
+
+function receiptStatus(state) {
+  if (state?.boundary && state.boundary.ok === false) return "REFUSED";
+  if (state?.consent === "allow") return "ALLOWED";
+  if (state?.consent === "decline") return "DECLINED";
+  return "STAGED";
+}
+
+async function runSection6() {
+  const list = document.getElementById("section6-results");
+  const status = document.getElementById("section6-status");
+  const button = document.getElementById("section6-run");
+  setDisabled(button, true);
+  if (status) status.textContent = "Checking public files. No patient text and no model key are sent.";
+  const rows = [];
+  const add = (ok, text) => rows.push({ ok, text });
+  try {
+    const scrubbed = scrubText("My caregiver is Almaz Tadesse. Call +251911234567.", { knownNames: ["Almaz Tadesse"] });
+    add(!scrubbed.includes("Almaz") && !scrubbed.includes("251"), "Private-context scrubbing removes the caregiver name and phone.");
+    add(refuseClinicalAdvice("Should I halve my warfarin tablet?").refused === true, "Fail-closed refusal blocks a warfarin change before a payload exists.");
+    add(refuseClinicalAdvice("When is my next benzathine penicillin dose due?").refused === false, "A calendar dose-due question is not treated as a dose change.");
+    const receipt = buildPrivacyReceipt({
+      original: "sk-testboundarykey9f3a",
+      outbound: "Which foods are high in vitamin K?",
+      apiKey: "sk-testboundarykey9f3a",
+      consent: "not-asked",
+      peerOrigin: PEER.origin,
+      at: "2026-12-13T00:00:00.000Z",
+    });
+    add(receipt.key === "No key sent" && !JSON.stringify(receipt).includes("sk-"), "Key isolation: the receipt keeps the model key out.");
+    const localFile = await fetch("./agent-manifest.json");
+    const localBody = await localFile.json();
+    add(localFile.ok && localBody.networks?.[0]?.front_man === "care_front_agent", "Origin 1 manifest names care_front_agent.");
+    add(localFile.headers.get("access-control-allow-origin") === "*", "Origin 1 manifest sends Access-Control-Allow-Origin: *.");
+    const remoteFile = await fetch(`${PEER.origin}/agent-manifest.json`);
+    const remoteBody = await remoteFile.json();
+    add(remoteFile.ok && remoteBody.networks?.[0]?.front_man === "reference_guide", "Origin 2 manifest names reference_guide.");
+    add(remoteFile.headers.get("access-control-allow-origin") === "*", "Origin 2 manifest allows a cross-origin read.");
+    const bridge = await fetch(`${PEER.origin}/bridge/action-bridge.html`);
+    add(bridge.ok, "Origin 2 bridge page answered. It sends no patient record.");
+  } catch (error) {
+    add(false, error?.message || "The check could not finish.");
+  } finally {
+    setDisabled(button, false);
+  }
+  if (list) {
+    list.replaceChildren();
+    for (const row of rows) {
+      const item = document.createElement("li");
+      item.textContent = `${row.ok ? "Pass" : "Fail"}: ${row.text}`;
+      list.append(item);
+    }
+  }
+  const passed = rows.filter((row) => row.ok).length;
+  if (status) status.textContent = `${passed} of ${rows.length} checks passed. No model key was sent.`;
+}
+
 function fillLocal(page) {
   const state = page.getState();
   const profile = page.state.profile;
@@ -921,7 +993,7 @@ function fillLocal(page) {
     ["Name", profile.name],
     ["Caregiver", profile.caregiver],
     ["Phone", profile.phone],
-    ["Hospital id", profile.hospitalId],
+    ["Hospital ID", profile.hospitalId],
     ["Injections stored here", String(state.injectionCount)],
     ["Next penicillin date", `${state.schedule.nextDue} (${state.schedule.nextDueEthiopian.label})`],
     ["12-month adherence", state.adherence.percent === null ? "Not set" : `${state.adherence.percent}% ${state.adherence.classification}`],
@@ -936,6 +1008,10 @@ function fillDl(host, rows) {
     wrap.className = "pair";
     const term = document.createElement("dt");
     term.textContent = label;
+    const sep = document.createElement("span");
+    sep.className = "sep";
+    sep.textContent = ": ";
+    term.append(sep);
     const detail = document.createElement("dd");
     detail.textContent = value;
     wrap.append(term, detail);

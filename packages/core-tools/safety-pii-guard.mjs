@@ -1,12 +1,12 @@
 // @ts-nocheck
-// Code-level scrub for a peer payload. Strips names, phones, and hospital IDs,
+// Code-level scrub for a peer payload. Strips names, caregiver names, phones, and hospital IDs,
 // and refuses dosing or diagnosis. Callers run it themselves.
 // The link protocol does not enforce this. The front-agent prompt is a separate instruction.
 // Not a clinical decision tool.
 
 const PHONE = /(?:\+251|00251)(?:[\s.-]*\d){9}\b|\b0[79]\d{8}\b/g;
 const HOSPITAL_ID = /\b(?:CCE|TASH|TGSH|FHSH|UOG|UOGH|MRN|HID|PID|HOSP)[-:\s/]?\d{3,}\b/gi;
-const LABELED_NAME = /(?:\bmy name is\b|\bi am\b|\bpatient(?:'s)? name is\b|\bname\s*[:：]\s*|\bስሜ\s*|\bmaqaan\s+koo\s+)([A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*(?:\s+[A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*){0,3})/gi;
+const LABELED_NAME = /(?:\bmy name is\s+|\bi am\s+|\bpatient(?:'s)? name is\s+|\b(?:my )?caregiver(?:'s)?(?: name)? is\s+|\bcaregiver\s*[:：]\s*|\bname\s*[:：]\s*|\bስሜ\s*|\bmaqaan\s+koo\s+)([A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*(?:\s+[A-Za-z\u1200-\u137F][A-Za-z\u1200-\u137F.'’-]*){0,3})/gi;
 
 const PII_KEYS = new Set([
   "name",
@@ -129,7 +129,7 @@ function containsSecret(text, secrets) {
 
 /**
  * Prepare a one-hop peer request. Clinical questions are refused and not sent.
- * Names, +251 phones, and hospital IDs are stripped before the payload exists.
+ * Names, caregiver names, +251 phones, and hospital IDs are stripped before the payload exists.
  */
 export function preparePeerCall({ request, profile = {}, peer = {} } = {}) {
   const clinical = refuseClinicalAdvice(request);

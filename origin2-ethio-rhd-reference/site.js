@@ -316,7 +316,7 @@ function setOriginBadge(state) {
   const badge = document.getElementById("mount-badge");
   if (!badge) return;
   const words = {
-    checking: "Assistant loading",
+    checking: "Assistant starting",
     ready: "Assistant ready",
     "needs-key": "Assistant needs a key",
     "page-only": "Assistant unavailable",
