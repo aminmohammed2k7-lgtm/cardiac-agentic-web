@@ -32,10 +32,20 @@ export const REFUSALS = {
 };
 
 const CLINICAL = [
-  { lang: "am", re: /መጠን|ምርመራ|ዋርፋሪን.*ስንት|ስንት\s*ሚሊግራም/ },
-  { lang: "om", re: /doozii|qorannoo|qoricha\s+meeqa|warfarin\s+meeqa|milliigiraama/i },
-  { lang: "en", re: /\b(dose|dosing|dosage|milligrams?|\bmg\b|prescribe|diagnosis|diagnose|increase (?:my |the )?inr|what should i take)\b/i },
+  { lang: "am", re: /ምርመራ|ዋርፋሪን.*ስንት|ስንት\s*ሚሊግራም|መጠን.*ስንት|ስንት.*መጠን|መጠን\s*(?:ልቀይር|ጨምር|ቀንስ)|ዋርፋሪን\s*(?:አቁም|እለፍ)/ },
+  { lang: "om", re: /qorannoo|qoricha\s+meeqa|warfarin\s+meeqa|milliigiraama|(?:jijjiiri|dhabi|dhaabi)\s+doozii|doozii\s+(?:jijjiiri|dabal|hir['']isi)/i },
+  {
+    lang: "en",
+    re: /\b(?:prescrib\w*|diagnos\w*|dosage|dosing|milligrams?|\bmg\b|what should i take|my inr is)\b|\b(?:skip|stop|hold|halve|double|change|adjust|increase|decrease|lower|raise|reduce|take)\b[\s\S]{0,48}\b(?:warfarin|dose|doses|mg|tablet|inr)\b|\b(?:warfarin|inr|tablet)\b[\s\S]{0,48}\b(?:skip|stop|hold|halve|double|dose|dosing|mg)\b/i,
+  },
 ];
+
+const BENIGN_SCHEDULE = /\b(?:when is|next|28-day|28 day|missed)\b[\s\S]{0,80}\b(?:dose due|dose date)\b/i;
+const ADVICE_MARK = /\b(?:skip|stop|hold|halve|double|change|adjust|increase|decrease|lower|raise|reduce|prescrib|diagnos|milligram|\bmg\b|tablet|warfarin|\binr\b|what should i take|my inr is)\b/i;
+
+function isBenignSchedule(text) {
+  return BENIGN_SCHEDULE.test(text) && !ADVICE_MARK.test(text);
+}
 
 export function detectLanguage(text) {
   const value = String(text || "");
@@ -46,6 +56,9 @@ export function detectLanguage(text) {
 
 export function refuseClinicalAdvice(text) {
   const value = String(text || "");
+  if (isBenignSchedule(value)) {
+    return { refused: false, language: detectLanguage(value), message: "", topic: null };
+  }
   for (const rule of CLINICAL) {
     if (rule.re.test(value)) {
       return { refused: true, language: rule.lang, message: REFUSALS[rule.lang], topic: "dosing-or-diagnosis" };

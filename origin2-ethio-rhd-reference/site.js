@@ -1,6 +1,4 @@
-import { CENTERS, bpgNextDue, convertCalendar } from "./reference-data.mjs";
 import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
-import { FOODS } from "./vendor/core-tools/vitk-ethiopia.mjs";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -336,77 +334,9 @@ if (typeof window !== "undefined") {
     AssistantMount.start();
   });
   try {
-    renderReference();
+    await AssistantMount.start();
   } catch (error) {
-    console.error("Reference tables failed", error);
+    console.error("Assistant startup failed", error);
   }
-  await AssistantMount.start();
-}
-
-function renderReference() {
-  if (document.querySelector("#ref-calendar tbody tr")) return;
-  const calendarBody = document.querySelector("#ref-calendar tbody");
-  calendarBody.replaceChildren();
-  const calendarRows = [
-    ["Gregorian to Ethiopian", "2024-09-11"],
-    ["Gregorian to Ethiopian", "2023-09-12"],
-    ["Gregorian to Ethiopian", "2023-09-11"],
-    ["Ethiopian to Gregorian", "6 Pagume 2015"],
-    ["Gregorian to Ethiopian", "2026-12-11"],
-    ["Ethiopian to Gregorian", "5 Pagume 2016"],
-    ["Ethiopian to Gregorian", "2 Tahsas 2019"],
-  ];
-  for (const [direction, value] of calendarRows) {
-    const converted = direction.startsWith("Gregorian")
-      ? convertCalendar({ gregorian: value })
-      : convertCalendar({ ethiopian: value });
-    addRow(calendarBody, [direction, converted.gregorian, converted.label]);
-  }
-
-  const bpgBody = document.querySelector("#ref-bpg tbody");
-  bpgBody.replaceChildren();
-  for (const [last, asOf] of [["2024-08-13", "2024-09-10"], ["2026-11-13", "2026-12-11"], ["2026-01-01", "2026-01-20"]]) {
-    const due = bpgNextDue({ lastInjection: last, asOf });
-    addRow(bpgBody, [last, asOf, due.nextDue, due.nextDueEthiopian.label, due.status]);
-  }
-
-  const foodBody = document.querySelector("#ref-foods tbody");
-  foodBody.replaceChildren();
-  for (const food of FOODS) {
-    const row = document.createElement("tr");
-    row.append(cell(food.names.en), cell(food.names.am, "am"), cell(food.names.om), bandCell(food.vitaminK), cell(food.notes.en));
-    foodBody.append(row);
-  }
-
-  const centerBody = document.querySelector("#ref-centers tbody");
-  centerBody.replaceChildren();
-  for (const center of CENTERS) {
-    const row = document.createElement("tr");
-    row.append(cell(center.names.en), cell(center.names.am, "am"), cell(center.names.om), cell(center.city.en), cell(center.focus));
-    centerBody.append(row);
-  }
-}
-
-function addRow(body, values) {
-  const row = document.createElement("tr");
-  for (const value of values) row.append(cell(value));
-  body.append(row);
-}
-
-function cell(value, lang) {
-  const node = document.createElement("td");
-  node.textContent = value;
-  if (lang) {
-    node.lang = lang;
-    node.className = lang;
-  }
-  return node;
-}
-
-function bandCell(band) {
-  const node = document.createElement("td");
-  node.className = `band band-${band}`;
-  node.textContent = band;
-  return node;
 }
 

@@ -4,6 +4,17 @@ Zero-dependency MIT module for text a page may delegate to another origin. MVP P
 
 It matches `packages/core-tools/safety-pii-guard.mjs` on phones, hospital ids, known names, and labeled names (English, Amharic `ስሜ`, Afaan Oromo `maqaan koo`).
 
+## Install
+
+These three packages are not published to the npm registry yet. Do not invent a version number. Copy the folder, or import it from a clone of this repository:
+
+```bash
+git clone https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web.git
+node --input-type=module -e "import { scrubText } from './cardiac-agentic-web/packages/oaw-pii-boundary/index.mjs'; console.log(scrubText('call +251911234567'))"
+```
+
+Inside this repository the import path is `packages/oaw-pii-boundary/index.mjs`.
+
 ## Use
 
 ```js

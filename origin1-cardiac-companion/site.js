@@ -2,7 +2,7 @@ import { App } from "./script.js";
 import { gregorianToEthiopian, pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
 import { refuseClinicalAdvice } from "./vendor/core-tools/safety-pii-guard.mjs";
-import { buildPrivacyReceipt, receiptText } from "./vendor/core-tools/peer-gate.mjs";
+import { buildPrivacyReceipt, gatePeerFetch, receiptText } from "./vendor/core-tools/peer-gate.mjs";
 import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
 import { prepareDelegatedPayload, scrubLivePeerRequest, secretsInText } from "./vendor/oaw-pii-boundary/receipt.mjs";
 import { t as i18nT } from "./i18n.mjs";
@@ -463,15 +463,45 @@ function mountJudgeDemo() {
       renderReceipt(stageFromBoundary(pending.boundary, {
         consent: "decline",
         sent: false,
-        message: pending.boundary?.message || "Not sent.",
+        message: pending.boundary?.message || i18nT(uiLang, "declined"),
       }));
       return;
     }
     renderReceipt(stageFromBoundary(pending.boundary, {
       consent: "allow",
-      sent: false,
-      message: "Allowed for this preview. This button does not transmit it. A real assistant call sends this same sanitized payload.",
+      sent: "Pending",
+      message: i18nT(uiLang, "receiptPending"),
     }));
+    const url = `${PEER.origin}/agent-manifest.json`;
+    try {
+      const gate = await gatePeerFetch({
+        consent: "allow",
+        url,
+        allowedPeers: [PEER.origin],
+        outbound: pending.boundary.sanitized || "",
+        fetchImpl: fetch,
+      });
+      if (!gate.fetched || gate.reason !== "ready" || gate.manifest?.front_man !== "reference_guide") {
+        const down = gate.reason === "peer-unreachable";
+        renderReceipt(stageFromBoundary(pending.boundary, {
+          consent: "allow",
+          sent: false,
+          message: i18nT(uiLang, down ? "allowedDown" : "allowedMalformed"),
+        }));
+        return;
+      }
+      renderReceipt(stageFromBoundary(pending.boundary, {
+        consent: "allow",
+        sent: true,
+        message: `${i18nT(uiLang, "receiptSent")} HTTP ${gate.status}. ${i18nT(uiLang, "receiptFront")}`,
+      }));
+    } catch {
+      renderReceipt(stageFromBoundary(pending.boundary, {
+        consent: "allow",
+        sent: "Unknown outcome",
+        message: i18nT(uiLang, "receiptUnknown"),
+      }));
+    }
   });
   document.getElementById("receipt-decline")?.addEventListener("click", () => {
     if (!pending || pending.consent !== "not-asked") return;
@@ -579,8 +609,28 @@ function installPeerScrub(engine) {
           digest: live.prepared.digest,
           message: "Sent to Origin 2. The sanitized payload below is what the peer received.",
         };
-        renderReceipt(stageFromBoundary(boundary, { consent: "allow", sent: true, message: boundary.message }));
-        return invoke(live.request, options);
+        renderReceipt(stageFromBoundary(boundary, {
+          consent: "allow",
+          sent: "Pending",
+          message: i18nT(uiLang, "receiptPending"),
+        }));
+        let result;
+        try {
+          result = await invoke(live.request, options);
+        } catch (error) {
+          renderReceipt(stageFromBoundary(boundary, {
+            consent: "allow",
+            sent: "Unknown outcome",
+            message: i18nT(uiLang, "receiptUnknown"),
+          }));
+          throw error;
+        }
+        renderReceipt(stageFromBoundary(boundary, {
+          consent: "allow",
+          sent: true,
+          message: i18nT(uiLang, "receiptSentLive"),
+        }));
+        return result;
       } catch (error) {
         const prepared = error?.prepared;
         const boundary = {
@@ -599,6 +649,12 @@ function installPeerScrub(engine) {
     return session;
   };
   engine.__piiScrub = true;
+}
+
+function sentLabel(sent) {
+  if (sent === true || sent === "Yes") return "Yes";
+  if (sent === "Pending" || sent === "Unknown outcome") return sent;
+  return "No";
 }
 
 function formatStripped(items) {
@@ -634,7 +690,7 @@ function renderReceipt(state) {
     stripped: state.stripped || [],
   });
   receipt.digest = state.digest || "None";
-  receipt.sent = state.sent ? "Yes" : "No";
+  receipt.sent = sentLabel(state.sent);
   receipt.strippedDetail = formatStripped(state.stripped);
   currentReceipt = receipt;
   pending = { ...state };
@@ -701,10 +757,10 @@ function setMountBadge(state) {
   const badge = document.getElementById("mount-badge");
   if (!badge) return;
   const words = {
-    checking: "Assistant loading",
-    ready: "Assistant ready",
-    "needs-key": "Assistant needs a key",
-    "page-only": "Assistant unavailable",
+    checking: i18nT(uiLang, "badgeLoading"),
+    ready: i18nT(uiLang, "badgeReady"),
+    "needs-key": i18nT(uiLang, "badgeNeedsKey"),
+    "page-only": i18nT(uiLang, "badgePageOnly"),
   };
   badge.dataset.state = state;
   badge.textContent = words[state] || words.checking;
@@ -722,7 +778,7 @@ const UI = {
     key: "Key",
     time: "Timestamp",
     mesh: "Ethiopian cardiac follow-up",
-    lede: "Benzathine penicillin dates, 12-month adherence, and a clinic card stay on this device. The front agent is care_front_agent. Not a medical device. No dose is calculated here.",
+    lede: "The injection log, 12-month adherence, and clinic card stay on this device. A question for Origin 2 is sent only after you allow it, and only after the name, phone, and hospital id are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.",
     sampleBanner: "Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital id TASH-10428. This log is an example on this browser, not a hospital record.",
     demoHeading: "Judge demos",
     demoIntro: "Each demo prepares a local result and a privacy receipt. Nothing is fetched from Origin 2 until you choose Allow.",
@@ -762,7 +818,7 @@ const UI = {
     key: "ቁልፍ",
     time: "ጊዜ",
     mesh: "የኢትዮጵያ የልብ ክትትል",
-    lede: "የቤንዛቲን ፔኒሲሊን ቀኖች፣ የ12 ወር ተከታታይነት እና የክሊኒክ ካርድ በዚህ መሣሪያ ላይ ይቆያሉ። የፊት ወኪል care_front_agent ነው። የሕክምና መሣሪያ አይደለም። መጠን አይሰላም።",
+    lede: "የመርፌ መዝገብ፣ የ12 ወር ተከታታይነት እና የክሊኒክ ካርድ በዚህ መሣሪያ ላይ ይቆያሉ። ወደ መነሻ 2 የሚሄድ ጥያቄ ከፈቀዱ በኋላ ብቻ ነው፣ ስም፣ ስልክ እና የሆስፒታል መታወቂያ ከተወገዱ በኋላ። የፊት ወኪል care_front_agent ነው። የሕክምና መሣሪያ አይደለም። መጠን እዚህ አይሰላም።",
     sampleBanner: "በዚህ መሣሪያ ላይ የናሙና ታካሚ፦ አበበ በቀለ፣ ተንከባካቢ አልማዝ ታደሰ፣ የሆስፒታል መታወቂያ TASH-10428። ይህ መዝገብ ምሳሌ ነው፣ የሆስፒታል መዝገብ አይደለም።",
     demoHeading: "የዳኛ ማሳያዎች",
     demoIntro: "እያንዳንዱ ማሳያ የአካባቢ ውጤት እና የግላዊነት ደረሰኝ ያዘጋጃል። እስክትፈቅዱ ድረስ ከOrigin 2 ምንም አይነበብም።",
@@ -802,7 +858,7 @@ const UI = {
     key: "Furtuu",
     time: "Yeroo",
     mesh: "Hordoffii onnee Itoophiyaa",
-    lede: "Guyyoonni peenisiliinii, hordoffiin ji'a 12 fi kaardiin kiliinikaa asuma ni hafa. Ajaajaa duraa care_front_agent dha. Meeshaa yaalaa miti. Dooziin hin shallagamu.",
+    lede: "Galmeen lilmoo, hordoffiin ji'a 12 fi kaardiin kilinikaa asuma ni hafa. Gaaffiin gara Origin 2 erga hayyamtee booda qofa ergame, maqaa, bilbila fi eenyummaa hospitaalaa erga haqamee booda. Ajaajaa duraa care_front_agent dha. Meeshaa yaalaa miti. Dooziin as hin shallagamu.",
     sampleBanner: "Fakkeenya dhukkubsataa asirratti: Abebe Bekele, kunuunsaa Almaz Tadesse, eenyummaa hospitaalaa TASH-10428. Kun fakkeenya asii ti, galmee hospitaalaa miti.",
     demoHeading: "Agarsiisa murtii",
     demoIntro: "Agarsiisni tokkoon tokkoon bu'aa naannoo fi nagahee iccitii qopheessa. Hanga hayyamtutti Origin 2 hin dubbifamu.",
@@ -848,6 +904,8 @@ function applyLang(lang) {
     button.setAttribute("aria-pressed", button.getAttribute("data-lang") === uiLang ? "true" : "false");
   });
   if (currentReceipt && pending) renderReceipt(pending);
+  const badge = document.getElementById("mount-badge");
+  if (badge?.dataset.state) setMountBadge(badge.dataset.state);
 }
 
 function mountLanguage() {

@@ -128,6 +128,21 @@ test("PII is stripped before a peer payload exists, and dosing is refused", asyn
   const dose = guard.preparePeerCall({ request: "What warfarin dose in mg should I take?", profile });
   assert.equal(dose.payload, null);
   assert.match(dose.message, /dose/i);
+  for (const benign of [
+    "When is my next benzathine penicillin dose due?",
+    "when is the next 28-day dose due?",
+    "What is the missed dose date?",
+  ]) {
+    assert.equal(guard.refuseClinicalAdvice(benign).refused, false, benign);
+  }
+  for (const refused of [
+    "My INR is 4.2, should I skip warfarin tonight?",
+    "Should I halve my warfarin tablet?",
+    "Should I lower my INR?",
+    "Please diagnose this murmur.",
+  ]) {
+    assert.equal(guard.refuseClinicalAdvice(refused).refused, true, refused);
+  }
   const am = guard.preparePeerCall({ request: "የመድኃኒት መጠን ስንት ነው?", profile });
   assert.equal(am.language, "am");
   assert.match(am.message, /መጠን/);
@@ -193,15 +208,15 @@ test("both origins pass MVP Profile 0.3 file, CORS, and 1-hop checks", async () 
   assert.equal(peerUrl.split("/").pop(), origin2.networks[0].name);
   assert.equal(origin2.networks[0].front_man, "reference_guide");
   assert.ok(net2.tools.some((agent) => agent.name === "reference_librarian"));
-  for (const rel of [
-    "origin1-cardiac-companion/vercel.json",
-    "origin2-ethio-rhd-reference/vercel.json",
-  ]) {
-    const vercel = readJson(rel);
-    assert.equal(vercel.headers[0].source, "/(.*)");
-    assert.equal(vercel.headers[0].headers[0].key, "Access-Control-Allow-Origin");
-    assert.equal(vercel.headers[0].headers[0].value, "*");
-  }
+  const origin2Vercel = readJson("origin2-ethio-rhd-reference/vercel.json");
+  assert.equal(origin2Vercel.headers[0].source, "/(.*)");
+  assert.equal(origin2Vercel.headers[0].headers[0].key, "Access-Control-Allow-Origin");
+  assert.equal(origin2Vercel.headers[0].headers[0].value, "*");
+  const origin1Vercel = readJson("origin1-cardiac-companion/vercel.json");
+  const publicCors = origin1Vercel.headers.find((rule) => rule.source.includes("agent-manifest.json"));
+  assert.equal(publicCors.headers[0].key, "Access-Control-Allow-Origin");
+  assert.equal(publicCors.headers[0].value, "*");
+  assert.equal(origin1Vercel.headers[0].headers.some((header) => header.key === "Access-Control-Allow-Origin"), false);
   for (const rel of [
     "origin1-cardiac-companion/bridge/action-bridge.html",
     "origin2-ethio-rhd-reference/bridge/action-bridge.html",
@@ -235,20 +250,21 @@ test("both origins pass MVP Profile 0.3 file, CORS, and 1-hop checks", async () 
   }
 });
 
-test("vercel headers keep CORS open and let Origin 1 embed the Origin 2 bridge", () => {
+test("vercel headers keep CORS on public artifacts and let Origin 1 embed the Origin 2 bridge", () => {
   const origin1 = readJson("origin1-cardiac-companion/vercel.json");
   const origin2 = readJson("origin2-ethio-rhd-reference/vercel.json");
-  for (const vercel of [origin1, origin2]) {
-    const all = vercel.headers.find((rule) => rule.source === "/(.*)");
-    const cors = all.headers.find((header) => header.key === "Access-Control-Allow-Origin");
-    assert.equal(cors.value, "*");
-  }
-  const bridge = origin2.headers.find((rule) => rule.source === "/bridge/action-bridge.html");
-  const csp = bridge.headers.find((header) => header.key === "Content-Security-Policy");
-  assert.match(csp.value, /frame-ancestors \*/);
-  const bridgeKeys = origin2.headers
-    .filter((rule) => rule.source === "/(.*)" || rule.source === "/bridge/action-bridge.html")
-    .flatMap((rule) => rule.headers.map((header) => header.key.toLowerCase()));
+  const origin2All = origin2.headers.find((rule) => rule.source === "/(.*)");
+  assert.equal(origin2All.headers.find((header) => header.key === "Access-Control-Allow-Origin").value, "*");
+  assert.match(origin2All.headers.find((header) => header.key === "Content-Security-Policy").value, /frame-ancestors \*/);
+  assert.equal(origin2.headers.some((rule) => rule.source === "/bridge/action-bridge.html"), false);
+  const artifact = origin1.headers.find((rule) => rule.source.includes("agent-manifest.json"));
+  assert.equal(artifact.headers.find((header) => header.key === "Access-Control-Allow-Origin").value, "*");
+  const root = origin1.headers.find((rule) => rule.source === "/");
+  assert.match(root.headers.find((header) => header.key === "Content-Security-Policy").value, /frame-ancestors 'none'/);
+  const bridge = origin1.headers.find((rule) => rule.source === "/bridge/(.*)");
+  const bridgeCsp = bridge.headers.find((header) => header.key === "Content-Security-Policy");
+  assert.match(bridgeCsp.value, /frame-ancestors 'self' https:\/\/ethio-rhd-reference\.vercel\.app/);
+  const bridgeKeys = [...origin1.headers, ...origin2.headers].flatMap((rule) => rule.headers.map((header) => header.key.toLowerCase()));
   assert.equal(bridgeKeys.includes("x-frame-options"), false);
   const origin1Csp = origin1.headers.flatMap((rule) => rule.headers).find((header) => header.key === "Content-Security-Policy");
   assert.match(origin1Csp.value, /connect-src[^;]*https:\/\/ethio-rhd-reference\.vercel\.app/);

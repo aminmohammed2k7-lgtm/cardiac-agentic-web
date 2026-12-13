@@ -4,6 +4,18 @@ Zero-dependency MIT module that builds a privacy receipt for one delegated call.
 
 It does not contact the peer. Pair it with a scrub such as `oaw-pii-boundary` before you build the receipt.
 
+## Install
+
+This package is not on the npm registry yet. Copy the folder, or import it from a clone:
+
+```bash
+git clone https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web.git
+```
+
+```js
+import { buildPrivacyReceipt } from "./cardiac-agentic-web/packages/oaw-privacy-receipt/index.mjs";
+```
+
 ## Use
 
 ```js

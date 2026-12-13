@@ -39,6 +39,7 @@
             <tr><td>Gregorian to Ethiopian</td><td>2023-09-11</td><td>6 Pagume 2015</td></tr>
             <tr><td>Gregorian to Ethiopian</td><td>2026-12-11</td><td>2 Tahsas 2019</td></tr>
             <tr><td>Ethiopian to Gregorian</td><td>2024-09-10</td><td>5 Pagume 2016</td></tr>
+            <tr><td>Ethiopian to Gregorian</td><td>2023-09-11</td><td>6 Pagume 2015</td></tr>
             <tr><td>Ethiopian to Gregorian</td><td>2026-12-11</td><td>2 Tahsas 2019</td></tr>
           </tbody>
         </table>
@@ -161,18 +162,14 @@
     <section class="panel" aria-labelledby="scrub-heading">
       <div class="section-head">
         <h2 id="scrub-heading">Scrubbed before this origin answers</h2>
-        <p>Origin 1 removes the name, phone, and hospital id before a call. This origin stores no patient record. The buttons stay off until a caller has a receipt to act on, and this page does not start that call.</p>
+        <p>Origin 1 removes the name, phone, and hospital id before a call. This origin stores no patient record. The placeholders below are not a real person.</p>
       </div>
       <dl id="scrub-fields">
-        <div class="pair"><dt>Stays on Origin 1</dt><dd>Abebe Bekele, +251911234567, TASH-10428</dd></div>
+        <div class="pair"><dt>Stays on Origin 1</dt><dd>[patient name], [+251 phone], [hospital ID]</dd></div>
         <div class="pair"><dt>Question this origin may receive</dt><dd>What is the next 28-day date after a benzathine penicillin injection?</dd></div>
         <div class="pair"><dt>Sent from this origin</dt><dd>No patient record is sent.</dd></div>
       </dl>
-      <div class="receipt-actions">
-        <button type="button" id="receipt-allow" disabled>Allow this call</button>
-        <button type="button" id="receipt-decline" class="button-quiet" disabled>Decline</button>
-        <button type="button" id="receipt-copy" class="button-quiet" disabled>Copy receipt</button>
-      </div>
+      <p><a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/">Open Origin 1 to run a consented call</a></p>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
@@ -191,9 +188,11 @@
       </div>
     </section>
     <footer class="site-foot">
-      <a href="./agent-mcp.json">agent-mcp.json</a>
-      <a href="./.well-known/nsdeploy-agent.json">.well-known/nsdeploy-agent.json</a>
+      <a href="./agent-manifest.json">agent-manifest.json</a>
+      <a href="./ethio_rhd_reference.network.json">ethio_rhd_reference.network.json</a>
+      <a href="./links.json">links.json</a>
       <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+      <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
       <a href="https://cardiac-agentic-origin1.vercel.app/">Partner origin</a>
     </footer>
   </main>

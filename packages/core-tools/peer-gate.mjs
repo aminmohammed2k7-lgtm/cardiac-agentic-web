@@ -151,7 +151,7 @@ export async function gatePeerFetch({
     return { fetched: true, sent: false, reason: "peer-unreachable", logs, slyData: downstream, outbound: cleanOutbound };
   }
   if (!response || response.ok === false) {
-    return { fetched: true, sent: false, reason: "peer-unreachable", logs, slyData: downstream, outbound: cleanOutbound };
+    return { fetched: true, sent: false, reason: "peer-unreachable", status: response?.status ?? 0, logs, slyData: downstream, outbound: cleanOutbound };
   }
   let body;
   try {
@@ -167,6 +167,7 @@ export async function gatePeerFetch({
     fetched: true,
     sent: false,
     reason: "ready",
+    status: response.status,
     logs,
     manifest: { name: entry.name, front_man: entry.front_man },
     slyData: downstream,

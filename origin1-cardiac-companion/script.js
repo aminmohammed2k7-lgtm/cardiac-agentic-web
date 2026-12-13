@@ -1,12 +1,27 @@
 // @ts-nocheck
 // Private patient workspace. State stays in this browser. The log changes only
 // after an explicit confirmation dialog.
-import { gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
+import { addDays, gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { summarizeAdherence } from "./vendor/core-tools/bpg-adherence.mjs";
 import { preparePeerCall } from "./vendor/core-tools/safety-pii-guard.mjs";
 
 const STORAGE_KEY = "cardiac-companion-log-v1";
 
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function sampleSchedule(today = todayIso()) {
+  const last = addDays(today, -10);
+  const injections = [];
+  for (let step = 12; step >= 0; step -= 1) injections.push(addDays(last, -28 * step));
+  return { anchor: injections[0], injections };
+}
+
+const SAMPLE_DATES = sampleSchedule();
 const SAMPLE = {
   lang: "en",
   profile: {
@@ -15,8 +30,8 @@ const SAMPLE = {
     phone: "+251911234567",
     hospitalId: "TASH-10428",
   },
-  anchor: "2025-12-12",
-  injections: ["2025-12-12", "2026-01-09", "2026-02-06", "2026-03-06", "2026-04-03", "2026-05-01", "2026-05-29", "2026-06-26", "2026-07-24", "2026-08-21", "2026-09-18", "2026-10-16", "2026-11-13"],
+  anchor: SAMPLE_DATES.anchor,
+  injections: SAMPLE_DATES.injections,
 };
 
 function load() {
@@ -36,13 +51,6 @@ function save(state) {
   } catch {
     // Private mode can refuse storage. The tab still shows the change.
   }
-}
-
-function todayIso() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 class Page {

@@ -31,6 +31,11 @@
   "tools": [
     {
       "name": "care_front_agent",
+      "allow": {
+        "to_downstream": {
+          "sly_data": []
+        }
+      },
       "function": {
         "description": "Trilingual front desk for a private rheumatic-heart penicillin schedule, adherence, a clinic card, and public Ethiopian reference questions.",
         "parameters": {

@@ -4,6 +4,18 @@ Zero-dependency MIT module for the Ethiopian calendar, including Pagume, and for
 
 The same rules ship in `packages/core-tools/ethiopian-calendar.mjs` and in each origin's `vendor/core-tools/` copy.
 
+## Install
+
+This package is not on the npm registry yet. Copy the folder, or import it from a clone:
+
+```bash
+git clone https://github.com/aminmohammed2k7-lgtm/cardiac-agentic-web.git
+```
+
+```js
+import { gregorianToEthiopian } from "./cardiac-agentic-web/packages/oaw-ethiopian-calendar/index.mjs";
+```
+
 ## Use
 
 ```js

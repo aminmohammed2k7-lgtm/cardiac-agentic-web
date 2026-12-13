@@ -81,7 +81,7 @@ button, [role="button"] { cursor: pointer; }
   font-family: var(--sans);
   font-size: 0.92rem;
 }
-.site-foot a, .spec-foot a { color: #7c2f24; }
+.site-foot a, .spec-foot a { color: var(--forest); }
 h1 {
   font-weight: 560;
   font-size: clamp(2.4rem, 5vw, 3.6rem);
@@ -91,8 +91,8 @@ h1 {
 }
 .lede { max-width: 68ch; margin: 0 0 8px; font-size: 1.05rem; }
 .lede code, .section-head code, .assistant code {
-  font-family: "Iowan Old Style", Palatino, serif;
-  font-size: 0.95em;
+  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+  font-size: 0.92em;
 }
 main { display: grid; gap: 16px; padding-bottom: 48px; }
 .panel, article {
@@ -118,17 +118,6 @@ h3 { font-size: 1.05rem; font-weight: 560; }
 .demo-row, .split { display: flex; flex-wrap: wrap; gap: 12px; }
 .split > article { flex: 1 1 280px; }
 .scrub-card { background: var(--clay); border-color: #e7cbbd; }
-.lang-switch { display: flex; flex-wrap: wrap; gap: 8px; }
-.lang-switch button {
-  background: transparent;
-  color: var(--forest);
-  border: 1px solid var(--forest);
-  min-height: 36px;
-}
-.lang-switch button[aria-pressed="true"] { background: var(--forest); color: #f7f4ee; }
-.sample { max-width: 68ch; }
-.site-foot { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 4px 0 28px; font-family: var(--sans); }
-.site-foot a { color: var(--forest); }
 .demo-list { display: grid; gap: 12px; }
 .demo-item {
   display: grid;
@@ -172,8 +161,22 @@ button {
   min-height: 44px;
   padding: 0 16px;
 }
-.demo-row button { background: transparent; color: var(--forest); border: 1px solid var(--forest); }
-.demo-row button:hover, .demo-row button[aria-pressed="true"] { background: var(--forest); color: #f7f4ee; }
+.peer-link {
+  margin-left: auto;
+  color: var(--forest);
+  font-family: var(--sans);
+  text-decoration-thickness: 1px;
+}
+.peer-link:hover, .peer-link:focus-visible { color: #f7f4ee; background: var(--forest); }
+button:hover:not(:disabled), .button-quiet:hover:not(:disabled), .lang-switch button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+button:active:not(:disabled) { transform: translateY(1px); }
+.lang-switch button:hover:not(:disabled), .button-quiet:hover:not(:disabled) {
+  background: var(--forest);
+  color: #f7f4ee;
+}
+button:disabled, .button-quiet:disabled { cursor: not-allowed; opacity: 0.55; filter: none; }
 label { display: grid; gap: 6px; margin: 8px 0; font-family: var(--sans); font-size: 0.92rem; }
 #log-note, .assistant-note { min-height: 1.2em; color: var(--muted); }
 #injection-list { margin: 8px 0; padding-left: 1.1rem; }

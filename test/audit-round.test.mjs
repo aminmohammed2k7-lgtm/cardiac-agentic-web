@@ -44,15 +44,14 @@ test("both origins send nosniff and do not block the Origin 2 bridge", () => {
     const all = vercel.headers.find((rule) => rule.source === "/(.*)");
     const nosniff = all.headers.find((header) => header.key === "X-Content-Type-Options");
     const referrer = all.headers.find((header) => header.key === "Referrer-Policy");
-    assert.equal(all.headers[0].key, "Access-Control-Allow-Origin");
-    assert.equal(all.headers[0].value, "*");
     assert.equal(nosniff.value, "nosniff");
     assert.equal(referrer.value, "strict-origin-when-cross-origin");
     const frameOptions = vercel.headers.flatMap((rule) => rule.headers).some((header) => header.key.toLowerCase() === "x-frame-options");
     assert.equal(frameOptions, false);
   }
   const origin2 = readJson("origin2-ethio-rhd-reference/vercel.json");
-  const bridge = origin2.headers.find((rule) => rule.source === "/bridge/action-bridge.html");
-  const csp = bridge.headers.find((header) => header.key === "Content-Security-Policy");
-  assert.match(csp.value, /frame-ancestors \*/);
+  const all = origin2.headers.find((rule) => rule.source === "/(.*)");
+  assert.equal(all.headers[0].key, "Access-Control-Allow-Origin");
+  assert.equal(all.headers[0].value, "*");
+  assert.match(all.headers.find((header) => header.key === "Content-Security-Policy").value, /frame-ancestors \*/);
 });

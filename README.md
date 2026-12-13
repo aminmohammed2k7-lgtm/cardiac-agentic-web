@@ -61,12 +61,14 @@ The 28-day Pagume example on Origin 1 is computed locally from the last injectio
 ## Layout
 
 ```text
-packages/oaw-pii-boundary/    MIT scrub for delegated request text (Section 5)
-packages/core-tools/          ethiopian-calendar, bpg-adherence, vitk-ethiopia, safety-pii-guard
-origin1-cardiac-companion/    private workspace, cardiac_companion.hocon, runtime/
-origin2-ethio-rhd-reference/  public peer, ethio_rhd_reference.hocon, runtime/
-tools/agentify-website/       Cognizant build_network.mjs and templates
-test/                         node --test, no API key, no network
+packages/oaw-pii-boundary/       MIT scrub for delegated request text (Section 5)
+packages/oaw-ethiopian-calendar/ MIT Ethiopian calendar, including Pagume
+packages/oaw-privacy-receipt/    MIT privacy receipt for one delegated call
+packages/core-tools/             ethiopian-calendar, bpg-adherence, vitk-ethiopia, safety-pii-guard
+origin1-cardiac-companion/       private workspace, cardiac_companion.hocon, runtime/
+origin2-ethio-rhd-reference/     public peer, ethio_rhd_reference.hocon, runtime/
+tools/agentify-website/          Cognizant build_network.mjs and templates
+test/                            node --test, no API key, no network
 ```
 
 Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.network.json`, `agent-mcp.json`, `.well-known/`, or `bridge/action-bridge.html`.
@@ -77,27 +79,31 @@ Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.ne
 
 ## MVP Profile 0.3 files
 
-Each origin publishes these files. A caller reads them over HTTPS.
+Each origin publishes these files. The links below are the live HTTPS files a caller reads. The same files are in this repository under each origin directory.
 
-Origin 1, [cardiac-agentic-origin1.vercel.app](https://cardiac-agentic-origin1.vercel.app):
+Origin 1, private workspace:
 
-- [agent-manifest.json](origin1-cardiac-companion/agent-manifest.json)
-- [cardiac_companion.network.json](origin1-cardiac-companion/cardiac_companion.network.json)
-- [links.json](origin1-cardiac-companion/links.json)
-- [agent-mcp.json](origin1-cardiac-companion/agent-mcp.json)
-- [.well-known/nsdeploy.json](origin1-cardiac-companion/.well-known/nsdeploy.json)
-- [.well-known/nsdeploy-agent.json](origin1-cardiac-companion/.well-known/nsdeploy-agent.json)
-- [bridge/agent-manifest.json](origin1-cardiac-companion/bridge/agent-manifest.json)
+- https://cardiac-agentic-origin1.vercel.app/agent-manifest.json
+- https://cardiac-agentic-origin1.vercel.app/cardiac_companion.network.json
+- https://cardiac-agentic-origin1.vercel.app/links.json
+- https://cardiac-agentic-origin1.vercel.app/.well-known/nsdeploy.json
+- https://cardiac-agentic-origin1.vercel.app/.well-known/nsdeploy-agent.json
+- https://cardiac-agentic-origin1.vercel.app/bridge/agent-manifest.json
+- https://cardiac-agentic-origin1.vercel.app/agent-mcp.json is static metadata. Its `available` field is false because this bundle does not host a model.
 
-Origin 2, [ethio-rhd-reference.vercel.app](https://ethio-rhd-reference.vercel.app):
+Origin 2, public reference:
 
-- [agent-manifest.json](origin2-ethio-rhd-reference/agent-manifest.json)
-- [ethio_rhd_reference.network.json](origin2-ethio-rhd-reference/ethio_rhd_reference.network.json)
-- [links.json](origin2-ethio-rhd-reference/links.json)
-- [agent-mcp.json](origin2-ethio-rhd-reference/agent-mcp.json)
-- [.well-known/nsdeploy.json](origin2-ethio-rhd-reference/.well-known/nsdeploy.json)
-- [.well-known/nsdeploy-agent.json](origin2-ethio-rhd-reference/.well-known/nsdeploy-agent.json)
-- [bridge/agent-manifest.json](origin2-ethio-rhd-reference/bridge/agent-manifest.json)
+- https://ethio-rhd-reference.vercel.app/agent-manifest.json
+- https://ethio-rhd-reference.vercel.app/ethio_rhd_reference.network.json
+- https://ethio-rhd-reference.vercel.app/links.json
+- https://ethio-rhd-reference.vercel.app/.well-known/nsdeploy.json
+- https://ethio-rhd-reference.vercel.app/.well-known/nsdeploy-agent.json
+- https://ethio-rhd-reference.vercel.app/bridge/agent-manifest.json
+- https://ethio-rhd-reference.vercel.app/agent-mcp.json is static metadata. Its `available` field is false for the same reason.
+
+## Screenshots and walkthrough
+
+Screenshots of the live pages, and a narrated walkthrough under 2 minutes, are pending. They are not included here because a recording of the real pages has not been published. Do not treat a placeholder as a demo video.
 
 ## Verify interoperability
 

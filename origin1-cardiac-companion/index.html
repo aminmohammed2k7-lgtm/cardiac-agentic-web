@@ -23,8 +23,8 @@
       <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant loading</span>
       <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true">English</button>
-        <button type="button" data-lang="am" lang="am">አማርኛ</button>
-        <button type="button" data-lang="om">Afaan Oromo</button>
+        <button type="button" data-lang="am" lang="am" aria-pressed="false">አማርኛ</button>
+        <button type="button" data-lang="om" lang="om" aria-pressed="false">Afaan Oromo</button>
       </div>
       <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/">Open Origin 2, Ethio RHD Reference</a>
     </div>
@@ -85,7 +85,7 @@
             <div class="pair"><dt>Phone</dt><dd>+251911234567</dd></div>
             <div class="pair"><dt>Hospital id</dt><dd>TASH-10428</dd></div>
             <div class="pair"><dt>Injections stored here</dt><dd>13</dd></div>
-            <div class="pair"><dt>Next penicillin date</dt><dd>2026-12-11 (2 Tahsas 2019)</dd></div>
+            <div class="pair"><dt>Next penicillin date</dt><dd>Computed from today on this device</dd></div>
             <div class="pair"><dt>12-month adherence</dt><dd>93% adherent</dd></div>
           </dl>
         </article>
@@ -105,9 +105,9 @@
     <section class="grid" aria-label="Schedule">
       <article>
         <h2 data-i18n="nextInjection">Next injection</h2>
-        <p class="stat" id="next-due">2026-12-11</p>
-        <p id="next-due-eth">2 Tahsas 2019</p>
-        <p>Status <strong id="due-status">overdue</strong></p>
+        <p class="stat" id="next-due">Sample date</p>
+        <p id="next-due-eth">Computed from today when this page loads.</p>
+        <p>Status <strong id="due-status">upcoming</strong></p>
       </article>
       <article>
         <h2 data-i18n="adherenceTitle">12-month adherence</h2>
@@ -118,12 +118,7 @@
       <article>
         <h2 data-i18n="recentLog">Recent log</h2>
         <ul id="injection-list">
-          <li>2026-11-13 · 4 Hidar 2019</li>
-          <li>2026-10-16 · 6 Tikimt 2019</li>
-          <li>2026-09-18 · 8 Meskerem 2019</li>
-          <li>2026-08-21 · 15 Nehase 2018</li>
-          <li>2026-07-24 · 17 Hamle 2018</li>
-          <li>2026-06-26 · 19 Sene 2018</li>
+          <li>Sample log loads from today.</li>
         </ul>
         <form id="log-form">
           <label><span data-i18n="injectionDate">Injection date</span> <input name="date" type="date" required></label>
@@ -152,9 +147,11 @@
       </div>
     </section>
     <footer class="site-foot">
-      <a href="./agent-mcp.json">agent-mcp.json</a>
-      <a href="./.well-known/nsdeploy-agent.json">.well-known/nsdeploy-agent.json</a>
+      <a href="./agent-manifest.json">agent-manifest.json</a>
+      <a href="./cardiac_companion.network.json">cardiac_companion.network.json</a>
+      <a href="./links.json">links.json</a>
       <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+      <a href="./agent-mcp.json">agent-mcp.json (static metadata, not a live model)</a>
       <a href="https://ethio-rhd-reference.vercel.app/">Partner origin</a>
     </footer>
   </main>
