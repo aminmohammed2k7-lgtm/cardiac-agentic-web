@@ -73,7 +73,31 @@ Rebuild after a HOCON edit with `npm run build:networks`. Do not hand-edit `*.ne
 
 ## Reusable community tool
 
-[packages/oaw-pii-boundary](packages/oaw-pii-boundary) scrubs delegated request text. [packages/oaw-ethiopian-calendar](packages/oaw-ethiopian-calendar) converts Gregorian and Ethiopian dates, including Pagume, and computes a 28-day penicillin date. [packages/oaw-privacy-receipt](packages/oaw-privacy-receipt) builds the privacy receipt. All three are zero-dependency MIT modules. The deployed origins keep their own copies of the calendar and the scrub.
+[packages/oaw-pii-boundary](packages/oaw-pii-boundary) scrubs delegated request text. [packages/oaw-ethiopian-calendar](packages/oaw-ethiopian-calendar) converts Gregorian and Ethiopian dates, including a 6th Pagume day in an Ethiopian leap year, and computes a 28-day penicillin date. [packages/oaw-privacy-receipt](packages/oaw-privacy-receipt) builds the privacy receipt. All three are zero-dependency MIT modules. The deployed origins keep their own copies of the calendar and the scrub.
+
+## MVP Profile 0.3 files
+
+Each origin publishes these files. A caller reads them over HTTPS.
+
+Origin 1, [cardiac-agentic-origin1.vercel.app](https://cardiac-agentic-origin1.vercel.app):
+
+- [agent-manifest.json](origin1-cardiac-companion/agent-manifest.json)
+- [cardiac_companion.network.json](origin1-cardiac-companion/cardiac_companion.network.json)
+- [links.json](origin1-cardiac-companion/links.json)
+- [agent-mcp.json](origin1-cardiac-companion/agent-mcp.json)
+- [.well-known/nsdeploy.json](origin1-cardiac-companion/.well-known/nsdeploy.json)
+- [.well-known/nsdeploy-agent.json](origin1-cardiac-companion/.well-known/nsdeploy-agent.json)
+- [bridge/agent-manifest.json](origin1-cardiac-companion/bridge/agent-manifest.json)
+
+Origin 2, [ethio-rhd-reference.vercel.app](https://ethio-rhd-reference.vercel.app):
+
+- [agent-manifest.json](origin2-ethio-rhd-reference/agent-manifest.json)
+- [ethio_rhd_reference.network.json](origin2-ethio-rhd-reference/ethio_rhd_reference.network.json)
+- [links.json](origin2-ethio-rhd-reference/links.json)
+- [agent-mcp.json](origin2-ethio-rhd-reference/agent-mcp.json)
+- [.well-known/nsdeploy.json](origin2-ethio-rhd-reference/.well-known/nsdeploy.json)
+- [.well-known/nsdeploy-agent.json](origin2-ethio-rhd-reference/.well-known/nsdeploy-agent.json)
+- [bridge/agent-manifest.json](origin2-ethio-rhd-reference/bridge/agent-manifest.json)
 
 ## Verify interoperability
 
@@ -82,13 +106,25 @@ These do not need a network connection or an API key:
 ```bash
 npm test
 npm run check
+npm run section6
 ```
+
+`npm run section6` is the one-command Section 6 runner (`node --test test/section6.test.mjs`). It checks consent before contact, key isolation, empty `sly_data`, a denied origin, a malformed peer, and the hop limit.
 
 To read both live origins the way a calling browser would, including CORS headers:
 
 ```bash
 npm run check:partners
 ```
+
+Header check with `curl -I` for both bridge pages:
+
+```bash
+curl -I https://cardiac-agentic-origin1.vercel.app/bridge/action-bridge.html
+curl -I https://ethio-rhd-reference.vercel.app/bridge/action-bridge.html
+```
+
+Look for `access-control-allow-origin: *`. Origin 2 also sends `content-security-policy` with `frame-ancestors *` and does not send `x-frame-options`. Origin 1 allows `https://ethio-rhd-reference.vercel.app` in `frame-ancestors`.
 
 That script runs, in order:
 

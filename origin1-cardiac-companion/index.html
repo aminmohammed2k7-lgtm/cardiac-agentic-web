@@ -20,7 +20,7 @@
       <p class="mesh" data-i18n="mesh">Ethiopian cardiac follow-up</p>
       <span class="badge">Origin 1</span>
       <span class="badge badge-quiet">Private</span>
-      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant checking</span>
+      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant loading</span>
       <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true">English</button>
         <button type="button" data-lang="am" lang="am">አማርኛ</button>
@@ -29,7 +29,7 @@
       <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/">Open Origin 2, Ethio RHD Reference</a>
     </div>
     <h1>Cardiac Companion</h1>
-    <p class="lede" data-i18n="lede">Benzathine penicillin dates, 12-month adherence, and a clinic card stay on this device. The front agent is care_front_agent. Not a medical device. No dose is calculated here.</p>
+    <p class="lede" data-i18n="lede">The injection log, 12-month adherence, and clinic card stay on this device. A question for Origin 2 is sent only after you allow it, and only after the name, phone, and hospital id are removed. The front agent is care_front_agent. Not a medical device. No dose is calculated here.</p>
     <p class="sample" data-i18n="sampleBanner">Sample patient on this device: Abebe Bekele, caregiver Almaz Tadesse, hospital id TASH-10428. This log is an example on this browser, not a hospital record.</p>
   </header>
   <main>
@@ -91,7 +91,13 @@
         </article>
         <article class="scrub-card">
           <h3 data-i18n="scrubbedBefore">Scrubbed before Origin 2</h3>
-          <dl id="scrub-fields"></dl>
+          <dl id="scrub-fields">
+            <div class="pair"><dt>Front agent</dt><dd>care_front_agent</dd></div>
+            <div class="pair"><dt>Fields stripped locally</dt><dd>name, phone, hospital id</dd></div>
+            <div class="pair"><dt>Sanitized payload</dt><dd>None yet. Choose a judge demo to fill the exact text.</dd></div>
+            <div class="pair"><dt>Sent</dt><dd>No</dd></div>
+            <div class="pair"><dt>Key</dt><dd>No key sent</dd></div>
+          </dl>
         </article>
       </div>
     </section>
@@ -134,7 +140,8 @@
       <h2 id="assistant-heading" data-i18n="assistantHeading">Ask Cardiac Companion</h2>
       <p data-i18n="assistantBody">care_front_agent can read this page, prepare a clinic card, and ask the public Ethio RHD reference after you agree. Your model key stays in this browser.</p>
       <p class="assistant-note" data-i18n="assistantNote">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm a logged injection before it is saved.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <p id="assistant-status" role="status">The assistant is loading. The page stays usable if it does not finish.</p>
+      <p><button type="button" id="assistant-retry" data-i18n="assistantRetry" hidden>Try the assistant again</button></p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
@@ -151,5 +158,20 @@
       <a href="https://ethio-rhd-reference.vercel.app/">Partner origin</a>
     </footer>
   </main>
+  <script>
+    window.__assistantBoot = { done: false };
+    setTimeout(function () {
+      if (window.__assistantBoot.done) return;
+      var status = document.getElementById("assistant-status");
+      var retry = document.getElementById("assistant-retry");
+      var badge = document.getElementById("mount-badge");
+      if (status && !window.__assistantBoot.done) status.textContent = "The assistant did not finish loading. You can still use the page directly.";
+      if (retry) retry.hidden = false;
+      if (badge) {
+        badge.textContent = "Assistant unavailable";
+        badge.dataset.state = "page-only";
+      }
+    }, 8000);
+  </script>
 </body>
 </html>

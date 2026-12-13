@@ -15,6 +15,7 @@
       <p class="mesh">Ethiopian cardiac follow-up</p>
       <span class="badge">Origin 2</span>
       <span class="badge badge-quiet">Public reference</span>
+      <span id="mount-badge" class="badge badge-quiet" data-state="checking">Assistant loading</span>
       <a class="peer-link" href="https://cardiac-agentic-origin1.vercel.app/">Open Origin 1, Cardiac Companion</a>
     </div>
     <h1>Ethio RHD Reference</h1>
@@ -35,7 +36,7 @@
           <tbody>
             <tr><td>Gregorian to Ethiopian</td><td>2024-09-11</td><td>1 Meskerem 2017</td></tr>
             <tr><td>Gregorian to Ethiopian</td><td>2023-09-12</td><td>1 Meskerem 2016</td></tr>
-            <tr><td>Gregorian to Ethiopian</td><td>2024-09-10</td><td>5 Pagume 2016</td></tr>
+            <tr><td>Gregorian to Ethiopian</td><td>2023-09-11</td><td>6 Pagume 2015</td></tr>
             <tr><td>Gregorian to Ethiopian</td><td>2026-12-11</td><td>2 Tahsas 2019</td></tr>
             <tr><td>Ethiopian to Gregorian</td><td>2024-09-10</td><td>5 Pagume 2016</td></tr>
             <tr><td>Ethiopian to Gregorian</td><td>2026-12-11</td><td>2 Tahsas 2019</td></tr>
@@ -96,14 +97,14 @@
       <div class="table-wrap">
         <table id="ref-centers">
           <thead>
-            <tr><th>Center</th><th>Amharic</th><th>City</th><th>Focus</th></tr>
+            <tr><th>Center</th><th>Amharic</th><th>Afaan Oromo</th><th>City</th><th>Focus</th></tr>
           </thead>
           <tbody>
-            <tr><td>Cardiac Center Ethiopia</td><td lang="am" class="am">የኢትዮጵያ የልብ ማዕከል</td><td>Addis Ababa</td><td>Pediatric and adult cardiac follow-up, including rheumatic heart disease</td></tr>
-            <tr><td>Tikur Anbessa Specialized Hospital</td><td lang="am" class="am">ጥቁር አንበሳ ስፔሻላይዝድ ሆስፒታል</td><td>Addis Ababa</td><td>National teaching hospital with cardiac follow-up</td></tr>
-            <tr><td>Tibebe Ghion Specialized Hospital</td><td lang="am" class="am">ጥበብ ግሆን ስፔሻላይዝድ ሆስፒታል</td><td>Bahir Dar</td><td>Teaching hospital cardiac and chronic care follow-up</td></tr>
-            <tr><td>Felege Hiwot Specialized Hospital</td><td lang="am" class="am">ፈለገ ሕይወት ስፔሻላይዝድ ሆስፒታል</td><td>Bahir Dar</td><td>Regional referral hospital with medical follow-up</td></tr>
-            <tr><td>University of Gondar Hospital</td><td lang="am" class="am">የጎንዳር ዩኒቨርሲቲ ሆስፒታል</td><td>Gondar</td><td>University hospital cardiac and rheumatic follow-up</td></tr>
+            <tr><td>Cardiac Center Ethiopia</td><td lang="am" class="am">የኢትዮጵያ የልብ ማዕከል</td><td>Giddugala Onnee Itoophiyaa</td><td>Addis Ababa</td><td>Pediatric and adult cardiac follow-up, including rheumatic heart disease</td></tr>
+            <tr><td>Tikur Anbessa Specialized Hospital</td><td lang="am" class="am">ጥቁር አንበሳ ስፔሻላይዝድ ሆስፒታል</td><td>Hospitaala Addaa Tikur Anbessa</td><td>Addis Ababa</td><td>National teaching hospital with cardiac follow-up</td></tr>
+            <tr><td>Tibebe Ghion Specialized Hospital</td><td lang="am" class="am">ጥበበ ጊዮን ስፔሻላይዝድ ሆስፒታል</td><td>Hospitaala Addaa Tibebe Ghion</td><td>Bahir Dar</td><td>Teaching hospital cardiac and chronic care follow-up</td></tr>
+            <tr><td>Felege Hiwot Specialized Hospital</td><td lang="am" class="am">ፈለገ ሕይወት ስፔሻላይዝድ ሆስፒታል</td><td>Hospitaala Addaa Felege Hiwot</td><td>Bahir Dar</td><td>Regional referral hospital with medical follow-up</td></tr>
+            <tr><td>University of Gondar Hospital</td><td lang="am" class="am">የጎንዳር ዩኒቨርሲቲ ሆስፒታል</td><td>Hospitaala Yuunivarsiitii Gondar</td><td>Gondar</td><td>University hospital cardiac and rheumatic follow-up</td></tr>
           </tbody>
         </table>
       </div>
@@ -157,11 +158,29 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="scrub-heading">
+      <div class="section-head">
+        <h2 id="scrub-heading">Scrubbed before this origin answers</h2>
+        <p>Origin 1 removes the name, phone, and hospital id before a call. This origin stores no patient record. The buttons stay off until a caller has a receipt to act on, and this page does not start that call.</p>
+      </div>
+      <dl id="scrub-fields">
+        <div class="pair"><dt>Stays on Origin 1</dt><dd>Abebe Bekele, +251911234567, TASH-10428</dd></div>
+        <div class="pair"><dt>Question this origin may receive</dt><dd>What is the next 28-day date after a benzathine penicillin injection?</dd></div>
+        <div class="pair"><dt>Sent from this origin</dt><dd>No patient record is sent.</dd></div>
+      </dl>
+      <div class="receipt-actions">
+        <button type="button" id="receipt-allow" disabled>Allow this call</button>
+        <button type="button" id="receipt-decline" class="button-quiet" disabled>Decline</button>
+        <button type="button" id="receipt-copy" class="button-quiet" disabled>Copy receipt</button>
+      </div>
+    </section>
+
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask Ethio RHD Reference</h2>
       <p><code>reference_guide</code> answers from the tables above. Other agent sites can call this network. It shares only these public reads.</p>
       <p class="assistant-note">Your messages go to the LLM provider you choose. This site stores no patient record.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <p id="assistant-status" role="status">The assistant is loading. The page stays usable if it does not finish.</p>
+      <p><button type="button" id="assistant-retry" hidden>Try the assistant again</button></p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
@@ -178,5 +197,20 @@
       <a href="https://cardiac-agentic-origin1.vercel.app/">Partner origin</a>
     </footer>
   </main>
+  <script>
+    window.__assistantBoot = { done: false };
+    setTimeout(function () {
+      if (window.__assistantBoot.done) return;
+      var status = document.getElementById("assistant-status");
+      var retry = document.getElementById("assistant-retry");
+      var badge = document.getElementById("mount-badge");
+      if (status) status.textContent = "The assistant did not finish loading. You can still use the page directly.";
+      if (retry) retry.hidden = false;
+      if (badge) {
+        badge.textContent = "Assistant unavailable";
+        badge.dataset.state = "page-only";
+      }
+    }, 8000);
+  </script>
 </body>
 </html>

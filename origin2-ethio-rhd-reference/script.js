@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { convertCalendar, bpgNextDue, vitaminKFoods, listCardiacCenters } from "./reference-data.mjs";
+import { pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
 
 function mount(id, node) {
   const host = document.getElementById(id);
@@ -96,11 +97,20 @@ if (typeof document !== "undefined") {
     })));
   });
   document.getElementById("run-reference")?.addEventListener("click", () => {
-    mount("cal-out", showCalendar(convertCalendar({ gregorian: "2024-09-10" })));
-    mount("bpg-out", showDue(bpgNextDue({ lastInjection: "2024-08-13", asOf: "2024-09-10" })));
+    const today = localToday();
+    const sample = pagumeWindow(today);
+    mount("cal-out", showCalendar(convertCalendar({ gregorian: sample.pagumeIso })));
+    mount("bpg-out", showDue(bpgNextDue({ lastInjection: sample.lastInjection, asOf: today })));
     mount("food-out", showFoods(vitaminKFoods({ query: "gomen", lang: "en" })));
-    mount("center-out", showCenters(listCardiacCenters({ city: "Bahir Dar", lang: "en" })));
+    mount("center-out", showCenters(listCardiacCenters({ city: "Bahir Dar", lang: "om" })));
     document.getElementById("try-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+}
+
+function localToday() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 

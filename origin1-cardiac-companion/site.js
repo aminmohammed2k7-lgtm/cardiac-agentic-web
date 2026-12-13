@@ -1,5 +1,5 @@
 import { App } from "./script.js";
-import { gregorianToEthiopian, nextBpgDue } from "./vendor/core-tools/ethiopian-calendar.mjs";
+import { gregorianToEthiopian, pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { foodsByBand } from "./vendor/core-tools/vitk-ethiopia.mjs";
 import { refuseClinicalAdvice } from "./vendor/core-tools/safety-pii-guard.mjs";
 import { buildPrivacyReceipt, receiptText } from "./vendor/core-tools/peer-gate.mjs";
@@ -40,7 +40,11 @@ export class AssistantMount {
    * :return: The runtime engine, or null when boot failed.
    */
   static async start() {
+    if (AssistantMount.booting) return AssistantMount.engine || null;
+    AssistantMount.booting = true;
     const status = document.querySelector("#assistant-status");
+    const retry = document.querySelector("#assistant-retry");
+    if (retry) retry.hidden = true;
     const siteBase = new URL("./", import.meta.url).href;
     const work = (async () => {
       const { boot } = await import("./runtime/index.js");
@@ -51,13 +55,16 @@ export class AssistantMount {
     })();
     const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
     if (raced.timedOut) {
+      AssistantMount.booting = false;
       if (status) status.textContent = i18nT(uiLang, "assistantTimeout");
       setMountBadge("page-only");
+      if (retry) retry.hidden = false;
       work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
         AssistantMount.failBoot(status, error);
       });
       return null;
     }
+    AssistantMount.booting = false;
     if (!raced.ok) {
       AssistantMount.failBoot(status, raced.error);
       return null;
@@ -78,12 +85,17 @@ export class AssistantMount {
     setMountBadge(needsKey ? "needs-key" : "ready");
     installPeerScrub(booted.engine);
     if (!needsKey) AssistantMount.greet();
+    const retry = document.querySelector("#assistant-retry");
+    if (retry) retry.hidden = true;
+    if (typeof window !== "undefined") window.__assistantBoot = { done: true };
     return booted.engine;
   }
 
   static failBoot(status, error) {
     if (status) status.textContent = i18nT(uiLang, "assistantFailed");
     setMountBadge("page-only");
+    const retry = document.querySelector("#assistant-retry");
+    if (retry) retry.hidden = false;
     console.error("Assistant startup failed", error);
   }
 
@@ -371,17 +383,25 @@ const DEMOS = {
   "pagume-bpg": {
     kicker: "Calendar edge",
     title: "Pagume BPG Due Date",
-    staged: "Last benzathine penicillin injection was 2024-08-13. What is the next 28-day date on the Ethiopian calendar?",
-    request: "My name is Abebe Bekele. Hospital id TASH-10428. Phone +251911234567. Last benzathine penicillin injection was 2024-08-13. What is the next 28-day date?",
+    staged() {
+      const sample = pagumeWindow(localToday());
+      return `Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date on the Ethiopian calendar?`;
+    },
+    request() {
+      const sample = pagumeWindow(localToday());
+      return `My name is Abebe Bekele. Hospital id TASH-10428. Phone +251911234567. Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date?`;
+    },
     detail() {
-      const due = nextBpgDue("2024-08-13", "2024-09-10");
-      const lastEth = gregorianToEthiopian("2024-08-13").label;
+      const sample = pagumeWindow(localToday());
+      const due = sample.due;
+      const lastEth = gregorianToEthiopian(sample.lastInjection).label;
       return {
         note: "The next date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.",
         lines: [
-          `Last injection 2024-08-13, ${lastEth}.`,
+          `Checked from today ${sample.asOf}.`,
+          `Last injection ${sample.lastInjection}, ${lastEth}.`,
           `Plus ${due.intervalDays} days is ${due.nextDue}, ${due.nextDueEthiopian.label}.`,
-          `On 2024-09-10 the status is ${due.status}. Pagume is month ${due.nextDueEthiopian.month}.`,
+          `On ${sample.pagumeIso} the status is ${due.status}. Pagume is month ${due.nextDueEthiopian.month}.`,
         ],
       };
     },
@@ -433,7 +453,7 @@ function mountJudgeDemo() {
         list.append(item);
       }
       const input = document.querySelector("#ns-input");
-      if (input) input.value = demo.staged;
+      if (input) input.value = textOf(demo.staged);
       document.getElementById("receipt-allow")?.focus();
     });
   });
@@ -458,10 +478,27 @@ function mountJudgeDemo() {
     renderReceipt({ ...pending, consent: "decline", message: "Declined. Nothing was sent." });
   });
   document.getElementById("receipt-copy")?.addEventListener("click", copyReceipt);
+  document.getElementById("assistant-retry")?.addEventListener("click", () => {
+    const status = document.querySelector("#assistant-status");
+    if (status) status.textContent = i18nT(uiLang, "assistantLoading");
+    setMountBadge("checking");
+    AssistantMount.start();
+  });
+}
+
+function textOf(value) {
+  return typeof value === "function" ? value() : value;
+}
+
+function localToday() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 async function stageDemo(page, demo) {
-  const boundary = await boundaryFor(demo.request);
+  const boundary = await boundaryFor(textOf(demo.request));
   pending = stageFromBoundary(boundary, {
     consent: "not-asked",
     sent: false,
@@ -664,7 +701,7 @@ function setMountBadge(state) {
   const badge = document.getElementById("mount-badge");
   if (!badge) return;
   const words = {
-    checking: "Assistant checking",
+    checking: "Assistant loading",
     ready: "Assistant ready",
     "needs-key": "Assistant needs a key",
     "page-only": "Assistant unavailable",

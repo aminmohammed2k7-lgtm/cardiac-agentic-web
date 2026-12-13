@@ -199,3 +199,19 @@ export function nextBpgDue(lastInjectionIso, asOfIso = lastInjectionIso, interva
 }
 
 export const BPG_DEFAULT_INTERVAL_DAYS = BPG_INTERVAL_DAYS;
+
+/**
+ * The Pagume date nearest to asOf, and the injection 28 days before it.
+ * During Meskerem through Nehase this is the Pagume that just ended.
+ * During Pagume it is a day in the current Pagume.
+ */
+export function pagumeWindow(asOfIso) {
+  const asOf = formatIsoDate(parseIsoDate(asOfIso));
+  const eth = gregorianToEthiopian(asOf);
+  const year = eth.month === 13 ? eth.year : eth.year - 1;
+  const day = eth.month === 13 ? eth.day : daysInEthiopianMonth(year, 13);
+  const pagumeIso = ethiopianToGregorian({ year, month: 13, day }).iso;
+  const lastInjection = addDays(pagumeIso, -BPG_INTERVAL_DAYS);
+  const due = nextBpgDue(lastInjection, pagumeIso);
+  return { asOf, year, day, pagumeIso, lastInjection, due };
+}

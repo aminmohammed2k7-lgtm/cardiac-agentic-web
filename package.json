@@ -7,6 +7,7 @@
     "test": "node --test test/*.test.mjs packages/*/test/*.test.mjs",
     "build:networks": "node tools/agentify-website/scripts/build_network.mjs origin1-cardiac-companion/cardiac_companion.hocon --manifest origin1-cardiac-companion/agent-manifest.json && node tools/agentify-website/scripts/build_network.mjs origin2-ethio-rhd-reference/ethio_rhd_reference.hocon --manifest origin2-ethio-rhd-reference/agent-manifest.json",
     "check": "node tools/agentify-website/scripts/build_network.mjs origin1-cardiac-companion/cardiac_companion.hocon --manifest origin1-cardiac-companion/agent-manifest.json --check && node tools/agentify-website/scripts/build_network.mjs origin2-ethio-rhd-reference/ethio_rhd_reference.hocon --manifest origin2-ethio-rhd-reference/agent-manifest.json --check",
+    "section6": "node --test test/section6.test.mjs",
     "check:partners": "node tools/agentify-website/scripts/check_partner.mjs https://ethio-rhd-reference.vercel.app/ethio_rhd_reference --origin https://cardiac-agentic-origin1.vercel.app && node tools/agentify-website/scripts/check_partner.mjs https://cardiac-agentic-origin1.vercel.app/cardiac_companion --origin https://ethio-rhd-reference.vercel.app"
   }
 }

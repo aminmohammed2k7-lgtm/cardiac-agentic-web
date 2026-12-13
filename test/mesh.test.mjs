@@ -26,6 +26,12 @@ test("ethiopian calendar converts both ways, including Pagume", async () => {
   assert.equal(cal.ethiopianToGregorian("2 Tahsas 2019").iso, "2026-12-11");
   assert.equal(cal.ethiopianToGregorian({ year: 2017, month: 1, day: 1 }).iso, "2024-09-11");
   assert.throws(() => cal.ethiopianToGregorian("6 Pagume 2016"), /not a real day/);
+  assert.equal(cal.ethiopianToGregorian("6 Pagume 2015").iso, "2023-09-11");
+  assert.equal(cal.gregorianToEthiopian("2023-09-11").label, "6 Pagume 2015");
+  const window = cal.pagumeWindow("2026-12-13");
+  assert.equal(window.due.nextDueEthiopian.pagume, true);
+  assert.equal(window.due.nextDue, window.pagumeIso);
+  assert.equal(cal.diffDays(window.lastInjection, window.pagumeIso), 28);
   const due = cal.nextBpgDue("2026-11-13", "2026-12-11");
   assert.equal(due.nextDue, "2026-12-11");
   assert.equal(due.intervalDays, 28);

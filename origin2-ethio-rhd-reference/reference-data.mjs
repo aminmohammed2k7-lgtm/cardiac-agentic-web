@@ -17,7 +17,7 @@ export const CENTERS = [
   },
   {
     id: "tibebe-ghion",
-    names: { en: "Tibebe Ghion Specialized Hospital", am: "ጥበብ ግሆን ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Tibebe Ghion" },
+    names: { en: "Tibebe Ghion Specialized Hospital", am: "ጥበበ ጊዮን ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Tibebe Ghion" },
     city: { en: "Bahir Dar", am: "ባሕር ዳር", om: "Baahir Daar" },
     focus: "Teaching hospital cardiac and chronic care follow-up",
   },

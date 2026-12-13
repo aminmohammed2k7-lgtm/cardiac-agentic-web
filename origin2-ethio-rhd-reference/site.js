@@ -28,7 +28,11 @@ export class AssistantMount {
    * :return: The runtime engine, or null when boot failed.
    */
   static async start() {
+    if (AssistantMount.booting) return AssistantMount.engine || null;
+    AssistantMount.booting = true;
     const status = document.querySelector("#assistant-status");
+    const retry = document.querySelector("#assistant-retry");
+    if (retry) retry.hidden = true;
     const siteBase = new URL("./", import.meta.url).href;
     const work = (async () => {
       const { boot } = await import("./runtime/index.js");
@@ -39,12 +43,16 @@ export class AssistantMount {
     })();
     const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
     if (raced.timedOut) {
+      AssistantMount.booting = false;
       if (status) status.textContent = "The assistant did not finish loading. You can still use the page directly.";
+      setOriginBadge("page-only");
+      if (retry) retry.hidden = false;
       work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
         AssistantMount.failBoot(status, error);
       });
       return null;
     }
+    AssistantMount.booting = false;
     if (!raced.ok) {
       AssistantMount.failBoot(status, raced.error);
       return null;
@@ -65,11 +73,18 @@ export class AssistantMount {
         : "Assistant connected to this page.";
     }
     if (!needsKey) AssistantMount.greet();
+    const retry = document.querySelector("#assistant-retry");
+    if (retry) retry.hidden = true;
+    setOriginBadge(needsKey ? "needs-key" : "ready");
+    if (typeof window !== "undefined") window.__assistantBoot = { done: true };
     return booted.engine;
   }
 
   static failBoot(status, error) {
     if (status) status.textContent = "The assistant could not load. You can still use the page directly.";
+    setOriginBadge("page-only");
+    const retry = document.querySelector("#assistant-retry");
+    if (retry) retry.hidden = false;
     console.error("Assistant startup failed", error);
   }
 
@@ -299,8 +314,27 @@ export class AssistantMount {
   }
 }
 
+function setOriginBadge(state) {
+  const badge = document.getElementById("mount-badge");
+  if (!badge) return;
+  const words = {
+    checking: "Assistant loading",
+    ready: "Assistant ready",
+    "needs-key": "Assistant needs a key",
+    "page-only": "Assistant unavailable",
+  };
+  badge.dataset.state = state;
+  badge.textContent = words[state] || words.checking;
+}
+
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
+  document.getElementById("assistant-retry")?.addEventListener("click", () => {
+    const status = document.querySelector("#assistant-status");
+    if (status) status.textContent = "The assistant is loading again.";
+    setOriginBadge("checking");
+    AssistantMount.start();
+  });
   try {
     renderReference();
   } catch (error) {
@@ -316,7 +350,8 @@ function renderReference() {
   const calendarRows = [
     ["Gregorian to Ethiopian", "2024-09-11"],
     ["Gregorian to Ethiopian", "2023-09-12"],
-    ["Gregorian to Ethiopian", "2024-09-10"],
+    ["Gregorian to Ethiopian", "2023-09-11"],
+    ["Ethiopian to Gregorian", "6 Pagume 2015"],
     ["Gregorian to Ethiopian", "2026-12-11"],
     ["Ethiopian to Gregorian", "5 Pagume 2016"],
     ["Ethiopian to Gregorian", "2 Tahsas 2019"],
@@ -347,7 +382,7 @@ function renderReference() {
   centerBody.replaceChildren();
   for (const center of CENTERS) {
     const row = document.createElement("tr");
-    row.append(cell(center.names.en), cell(center.names.am, "am"), cell(center.city.en), cell(center.focus));
+    row.append(cell(center.names.en), cell(center.names.am, "am"), cell(center.names.om), cell(center.city.en), cell(center.focus));
     centerBody.append(row);
   }
 }
