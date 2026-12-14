@@ -951,7 +951,31 @@ class NetworkBuilder {
     const folder = path.join(path.dirname(this.options.manifest), "bridge");
     const template = new URL("../templates/bridge/action-bridge.html", import.meta.url);
     // A Windows checkout may use CRLF line endings. Use LF so every system builds the same file.
-    const page = (await readFile(template, "utf8")).replace(/\r\n/g, "\n");
+    const bridgeNotes = {
+      cardiac_companion: {
+        copy: "This page is the hidden frame other agent sites load before they call this network. It shares no actions. The schedule and clinic card stay on Cardiac Companion.",
+        href: "https://cardiac-agentic-origin1.vercel.app/",
+        label: "Back to Cardiac Companion",
+        noscript: 'Action bridge. This frame shares no actions. Open <a href="https://cardiac-agentic-origin1.vercel.app/">Cardiac Companion</a>.',
+      },
+      ethio_rhd_reference: {
+        copy: "This page is the hidden frame other agent sites load before they call this network. It shares public reads: the calendar, the 28-day date, vitamin K foods, and the clinic directory.",
+        href: "https://ethio-rhd-reference.vercel.app/",
+        label: "Back to Ethio RHD Reference",
+        noscript: 'Action bridge. This frame shares public reads. Open <a href="https://ethio-rhd-reference.vercel.app/">Ethio RHD Reference</a>.',
+      },
+    };
+    const note = bridgeNotes[this.options.networkName] || {
+      copy: "This page is the hidden frame other agent sites load before they call this network.",
+      href: "./",
+      label: "Back to the site",
+      noscript: "Action bridge.",
+    };
+    const page = (await readFile(template, "utf8")).replace(/\r\n/g, "\n")
+      .replaceAll("__BRIDGE_COPY__", note.copy)
+      .replaceAll("__BRIDGE_HREF__", note.href)
+      .replaceAll("__BRIDGE_LABEL__", note.label)
+      .replaceAll("__BRIDGE_NOSCRIPT__", note.noscript);
     const actions = {
       version: 1,
     };

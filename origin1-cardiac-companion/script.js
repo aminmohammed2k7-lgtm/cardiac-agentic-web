@@ -282,19 +282,15 @@ class Page {
     const visible = this.showAllLog ? all : all.slice(0, 6);
     const caption = document.getElementById("log-caption");
     if (caption) {
-      const days = all.length * 28;
-      const which = visible.length === all.length ? "all" : "latest";
-      caption.textContent = lang === "am"
-        ? `ከ${all.length} መርፌዎች ${visible.length} እየታዩ ነው (${all.length} የ28 ቀን ዑደቶች = ${days} ቀናት)።`
-        : lang === "om"
-          ? `Lilmoota ${all.length} keessaa ${visible.length} agarsiifama (${all.length} marsaa guyyaa 28 = ${days} guyyaa).`
-          : `Showing ${which} ${visible.length} of ${all.length} injections (${all.length} twenty-eight-day cycles = ${days} days).`;
+      caption.textContent = i18nT(lang, "logCaption")
+        .replaceAll("{which}", i18nT(lang, visible.length === all.length ? "logWhichAll" : "logWhichLatest"))
+        .replaceAll("{shown}", String(visible.length))
+        .replaceAll("{total}", String(all.length))
+        .replaceAll("{days}", String(all.length * 28));
     }
     const toggle = document.getElementById("log-toggle");
     if (toggle) {
-      const showAll = lang === "am" ? "ሁሉንም መርፌዎች አሳይ" : lang === "om" ? "Lilmoota hunda agarsiisi" : "Show all injections";
-      const showLatest = lang === "am" ? "የቅርብ 6 አሳይ" : lang === "om" ? "Dhiyoo 6 agarsiisi" : "Show latest 6";
-      toggle.textContent = this.showAllLog ? showLatest : showAll;
+      toggle.textContent = this.showAllLog ? i18nT(lang, "logShowLatest") : i18nT(lang, "logShowAll");
     }
     const list = document.getElementById("injection-list");
     if (list) {

@@ -193,6 +193,14 @@ dt {
 }
 dd { margin: 0; overflow-wrap: anywhere; }
 .am, [lang="am"] { font-family: "Noto Sans Ethiopic", serif; }
+:lang(am) .mesh,
+:lang(am) .badge,
+:lang(am) th,
+:lang(am) dt,
+:lang(am) .band {
+  letter-spacing: 0;
+  text-transform: none;
+}
 button, input { font: inherit; }
 input { min-height: 44px; width: 100%; border: 1px solid var(--border-control); border-radius: 10px; padding: 0 10px; background: #fff; color: var(--ink); }
 button {

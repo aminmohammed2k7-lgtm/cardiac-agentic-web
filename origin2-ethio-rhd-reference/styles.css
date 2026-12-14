@@ -126,6 +126,14 @@ tr:last-child td { border-bottom: 0; }
 .band-moderate { color: var(--forest); }
 .band-low, .band-variable { color: var(--muted); }
 .am, [lang="am"] { font-family: "Noto Sans Ethiopic", serif; line-height: 1.55; }
+:lang(am) .mesh,
+:lang(am) .badge,
+:lang(am) th,
+:lang(am) dt,
+:lang(am) .band {
+  letter-spacing: 0;
+  text-transform: none;
+}
 button, input, select { font: inherit; min-height: 44px; }
 input, select {
   width: 100%;

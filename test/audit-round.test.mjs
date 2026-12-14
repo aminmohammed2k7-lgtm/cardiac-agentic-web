@@ -131,6 +131,17 @@ test("Origin 2 chrome and the confirm dialog share language keys", () => {
   const site = readFileSync(path.join(root, "origin1-cardiac-companion/site.js"), "utf8");
   assert.match(site, /i18nT\(lang, "confirmLogTitle"\)/);
   assert.match(site, /i18nT\(lang, "greeting"\)/);
+  assert.match(script, /logCaption/);
+  const bridge1 = readFileSync(path.join(root, "origin1-cardiac-companion/bridge/action-bridge.html"), "utf8");
+  const bridge2 = readFileSync(path.join(root, "origin2-ethio-rhd-reference/bridge/action-bridge.html"), "utf8");
+  assert.match(bridge1, /shares no actions/);
+  assert.match(bridge1, /https:\/\/cardiac-agentic-origin1\.vercel\.app\//);
+  assert.equal(bridge1.includes("shares public reads"), false);
+  assert.equal(bridge1.includes("__BRIDGE_"), false);
+  assert.match(bridge2, /shares public reads/);
+  assert.match(bridge2, /https:\/\/ethio-rhd-reference\.vercel\.app\//);
+  assert.match(origin1Css, /:lang\(am\) \.mesh/);
+  assert.match(origin2Css, /:lang\(am\) \.mesh/);
 });
 
 test("cross-origin CORS success does not require the hidden ACAO header", () => {
