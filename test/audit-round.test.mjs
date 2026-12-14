@@ -183,6 +183,14 @@ test("Origin 2 chrome and the confirm dialog share language keys", () => {
   assert.match(origin2, /data-center-city="cce"/);
   assert.match(origin2, /Addis Ababa/);
   assert.equal(amCenters.length, 5);
+  assert.match(origin2Script, /shown\.food = vitaminKFoods\(\{ query: "gomen", lang: code \}\)/);
+  assert.match(origin2Script, /shown\.center = listCardiacCenters\(\{ city: "Bahir Dar", lang: code \}\)/);
+  assert.match(origin2Script, /foodQ\.value = "gomen"/);
+  assert.match(origin2Script, /cityInput\.value = "Bahir Dar"/);
+  assert.match(origin2Script, /gregorian\.value = sample\.pagumeIso/);
+  assert.equal(origin2Script.includes('lang: "en"'), false);
+  assert.equal(origin2Script.includes('lang: "om"'), false);
+  assert.match(origin2Script, /if \(value\.lang === "am"\) row\.lang = "am"/);
 });
 
 test("cross-origin CORS success does not require the hidden ACAO header", () => {

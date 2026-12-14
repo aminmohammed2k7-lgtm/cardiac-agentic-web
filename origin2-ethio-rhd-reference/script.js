@@ -59,9 +59,9 @@ function showCenters(value) {
   }
   for (const center of value.centers) {
     const row = document.createElement("p");
+    if (value.lang === "am") row.lang = "am";
     const name = document.createElement("strong");
     name.textContent = center.name;
-    if (value.lang === "am") name.lang = "am";
     row.append(name, document.createTextNode(` ${center.city}. ${center.focus}`));
     wrap.append(row);
   }
@@ -77,9 +77,9 @@ function showFoods(value) {
   }
   for (const food of value.foods) {
     const row = document.createElement("p");
+    if (value.lang === "am") row.lang = "am";
     const name = document.createElement("strong");
     name.textContent = food.name;
-    if (value.lang === "am") name.lang = "am";
     const bandKey = { high: "bandHigh", moderate: "bandModerate", low: "bandLow", variable: "bandVariable" }[food.vitaminK];
     const band = bandKey ? t(value.lang, bandKey) : food.vitaminK;
     row.append(name, document.createTextNode(` (${band}). ${food.note}`));
@@ -179,10 +179,25 @@ if (typeof document !== "undefined") {
   document.getElementById("run-reference")?.addEventListener("click", () => {
     const today = localToday();
     const sample = pagumeWindow(today);
+    const code = lang();
+    const gregorian = document.getElementById("cal-gregorian");
+    const ethiopian = document.getElementById("cal-ethiopian");
+    const last = document.getElementById("bpg-last");
+    const foodQ = document.getElementById("food-q");
+    const foodLang = document.getElementById("food-lang");
+    const cityInput = document.getElementById("center-city");
+    const centerLang = document.getElementById("center-lang");
+    if (gregorian) gregorian.value = sample.pagumeIso;
+    if (ethiopian) ethiopian.value = "";
+    if (last) last.value = sample.lastInjection;
+    if (foodQ) foodQ.value = "gomen";
+    if (foodLang) foodLang.value = code;
+    if (cityInput) cityInput.value = "Bahir Dar";
+    if (centerLang) centerLang.value = code;
     shown.cal = convertCalendar({ gregorian: sample.pagumeIso });
     shown.due = bpgNextDue({ lastInjection: sample.lastInjection, asOf: today });
-    shown.food = vitaminKFoods({ query: "gomen", lang: "en" });
-    shown.center = listCardiacCenters({ city: "Bahir Dar", lang: "om" });
+    shown.food = vitaminKFoods({ query: "gomen", lang: code });
+    shown.center = listCardiacCenters({ city: "Bahir Dar", lang: code });
     setInvalid(["cal-gregorian", "cal-ethiopian", "bpg-last", "food-q", "center-city"], false);
     paintShown();
     const run = document.getElementById("run-status");
