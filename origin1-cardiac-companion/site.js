@@ -679,13 +679,30 @@ function receiptStatusText(state) {
 }
 
 function sentLabel(sent) {
-  if (sent === true || sent === "Yes") return "Yes";
-  if (sent === "Pending" || sent === "Unknown outcome") return sent;
-  return "No";
+  if (sent === true || sent === "Yes") return i18nT(uiLang, "sentYes");
+  if (sent === "Pending") return i18nT(uiLang, "sentPending");
+  if (sent === "Unknown outcome") return i18nT(uiLang, "sentUnknown");
+  return i18nT(uiLang, "sentNo");
+}
+
+function emptyMark(value) {
+  if (value == null || value === "" || value === "None") return i18nT(uiLang, "valueNone");
+  return value;
+}
+
+function consentMark(label) {
+  if (label === "Allowed") return i18nT(uiLang, "consentAllowed");
+  if (label === "Declined") return i18nT(uiLang, "consentDeclined");
+  return i18nT(uiLang, "consentNotAsked");
+}
+
+function keyMark(value) {
+  if (!value || value === "No key sent") return i18nT(uiLang, "keyNone");
+  return value;
 }
 
 function formatStripped(items) {
-  if (!items?.length) return "None";
+  if (!items?.length) return i18nT(uiLang, "valueNone");
   return items.map((item) => `${item.kind}: ${item.value}`).join("; ");
 }
 
@@ -716,7 +733,7 @@ function renderReceipt(state) {
     at: new Date().toISOString(),
     stripped: state.stripped || [],
   });
-  receipt.digest = state.digest || "None";
+  receipt.digest = state.digest || "";
   receipt.sent = sentLabel(state.sent);
   receipt.strippedDetail = formatStripped(state.stripped);
   currentReceipt = receipt;
@@ -731,24 +748,24 @@ function renderReceipt(state) {
     fields.hidden = false;
     fillDl(fields, [
       [labelFor("stripped"), receipt.strippedDetail],
-      [labelFor("scrubbed"), receipt.originalRedacted || "None"],
-      [labelFor("payload"), receipt.outbound || "None"],
-      [labelFor("digest"), receipt.digest],
+      [labelFor("scrubbed"), emptyMark(receipt.originalRedacted)],
+      [labelFor("payload"), emptyMark(receipt.outbound)],
+      [labelFor("digest"), emptyMark(receipt.digest)],
       [labelFor("sent"), receipt.sent],
       [labelFor("statusWord"), receiptStatus(state)],
-      [labelFor("consent"), receipt.consent],
+      [labelFor("consent"), consentMark(receipt.consent)],
       [labelFor("peer"), receipt.peerOrigin],
-      [labelFor("key"), receipt.key],
+      [labelFor("key"), keyMark(receipt.key)],
       [labelFor("time"), receipt.timestamp],
     ]);
   }
   fillDl(document.getElementById("scrub-fields"), [
     [labelFor("frontAgent"), "care_front_agent"],
     [labelFor("stripped"), receipt.strippedDetail],
-    [labelFor("payload"), receipt.outbound || "None"],
-    [labelFor("digest"), receipt.digest],
+    [labelFor("payload"), emptyMark(receipt.outbound)],
+    [labelFor("digest"), emptyMark(receipt.digest)],
     [labelFor("sent"), receipt.sent],
-    [labelFor("key"), receipt.key],
+    [labelFor("key"), keyMark(receipt.key)],
   ]);
   const canChoose = state.consent === "not-asked" && state.boundary?.ok === true;
   const allow = document.getElementById("receipt-allow");
@@ -761,7 +778,13 @@ function renderReceipt(state) {
 
 async function copyReceipt() {
   if (!currentReceipt) return;
-  const text = receiptText(currentReceipt);
+  const fields = document.getElementById("receipt-fields");
+  const statusLine = document.getElementById("receipt-status");
+  const text = [
+    i18nT(uiLang, "receiptTitle"),
+    statusLine?.textContent || "",
+    fields?.innerText || receiptText(currentReceipt),
+  ].filter((part) => String(part || "").trim()).join("\n");
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -1001,10 +1024,10 @@ function setDisabled(button, disabled) {
 }
 
 function receiptStatus(state) {
-  if (state?.boundary && state.boundary.ok === false) return "REFUSED";
-  if (state?.consent === "allow") return "ALLOWED";
-  if (state?.consent === "decline") return "DECLINED";
-  return "STAGED";
+  if (state?.boundary && state.boundary.ok === false) return i18nT(uiLang, "receiptMarkRefused");
+  if (state?.consent === "allow") return i18nT(uiLang, "receiptMarkAllowed");
+  if (state?.consent === "decline") return i18nT(uiLang, "receiptMarkDeclined");
+  return i18nT(uiLang, "receiptMarkStaged");
 }
 
 function renderSection6(rows) {

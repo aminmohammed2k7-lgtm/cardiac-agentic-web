@@ -363,6 +363,7 @@ if (typeof window !== "undefined") {
     button.addEventListener("click", () => {
       applyLanguage(document, button.getAttribute("data-lang"));
       paintAssistant();
+      window.__repaintTables?.();
       window.__repaintReference?.();
       if (AssistantMount.engine && !AssistantMount.needsKey(AssistantMount.engine)) AssistantMount.greet();
     });

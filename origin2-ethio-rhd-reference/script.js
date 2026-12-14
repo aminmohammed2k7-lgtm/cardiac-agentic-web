@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { convertCalendar, bpgNextDue, vitaminKFoods, listCardiacCenters } from "./reference-data.mjs";
+import { convertCalendar, bpgNextDue, vitaminKFoods, listCardiacCenters, CENTERS } from "./reference-data.mjs";
 import { pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { fill, lang, t } from "./i18n.mjs";
 
@@ -80,7 +80,9 @@ function showFoods(value) {
     const name = document.createElement("strong");
     name.textContent = food.name;
     if (value.lang === "am") name.lang = "am";
-    row.append(name, document.createTextNode(` (${food.vitaminK}). ${food.note}`));
+    const bandKey = { high: "bandHigh", moderate: "bandModerate", low: "bandLow", variable: "bandVariable" }[food.vitaminK];
+    const band = bandKey ? t(value.lang, bandKey) : food.vitaminK;
+    row.append(name, document.createTextNode(` (${band}). ${food.note}`));
     wrap.append(row);
   }
   wrap.append(line(t(lang(), "foodDisclaimer"), "result-empty"));
@@ -96,7 +98,38 @@ function paintShown() {
   if (run && !run.hidden) run.textContent = t(lang(), "runDone");
 }
 
+function paintStaticTables(code) {
+  const chosen = ["en", "am", "om"].includes(code) ? code : "en";
+  for (const food of vitaminKFoods({ lang: chosen }).foods) {
+    const cell = document.querySelector(`[data-food-note="${food.id}"]`);
+    if (!cell) continue;
+    cell.textContent = food.note;
+    if (chosen === "am") cell.lang = "am";
+    else cell.removeAttribute("lang");
+  }
+  for (const center of CENTERS) {
+    const cell = document.querySelector(`[data-center-focus="${center.id}"]`);
+    if (!cell) continue;
+    cell.textContent = center.focus[chosen] || center.focus.en;
+    if (chosen === "am") cell.lang = "am";
+    else cell.removeAttribute("lang");
+  }
+  const foodLang = document.getElementById("food-lang");
+  const centerLang = document.getElementById("center-lang");
+  if (foodLang) foodLang.value = chosen;
+  if (centerLang) centerLang.value = chosen;
+  if (shown.food) {
+    const query = document.getElementById("food-q")?.value || "";
+    shown.food = vitaminKFoods({ query, lang: chosen });
+  }
+  if (shown.center) {
+    const city = document.getElementById("center-city")?.value || "";
+    shown.center = listCardiacCenters({ city, lang: chosen });
+  }
+}
+
 if (typeof document !== "undefined") {
+  window.__repaintTables = () => paintStaticTables(lang());
   window.__repaintReference = paintShown;
   document.getElementById("cal-form")?.addEventListener("submit", (event) => {
     event.preventDefault();

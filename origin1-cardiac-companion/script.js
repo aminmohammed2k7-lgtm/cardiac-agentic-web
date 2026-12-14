@@ -163,6 +163,7 @@ class Page {
       const removing = preview.place === "remove";
       const lang = this.state.lang || "en";
       const title = document.createElement("h2");
+      title.id = "confirm-log-title";
       title.textContent = removing ? i18nT(lang, "confirmRemoveTitle") : i18nT(lang, "confirmLogTitle");
       const sentence = document.createElement("p");
       sentence.textContent = (removing ? i18nT(lang, "confirmRemoveBody") : i18nT(lang, "confirmLogBody")).replace("{date}", preview.date);
@@ -178,12 +179,22 @@ class Page {
       const actions = document.createElement("div");
       actions.className = "confirm-actions";
       actions.append(yes, no);
-      yes.addEventListener("click", () => { dialog.close(); resolve(true); });
-      no.addEventListener("click", () => { dialog.close(); resolve(false); });
-      dialog.addEventListener("cancel", (event) => { event.preventDefault(); dialog.close(); resolve(false); });
+      let settled = false;
+      const finish = (accepted) => {
+        if (settled) return;
+        settled = true;
+        dialog.close();
+        dialog.remove();
+        resolve(accepted);
+      };
+      yes.addEventListener("click", () => finish(true));
+      no.addEventListener("click", () => finish(false));
+      dialog.addEventListener("cancel", (event) => { event.preventDefault(); finish(false); });
+      dialog.setAttribute("aria-labelledby", "confirm-log-title");
       dialog.append(title, sentence, extra, actions);
       document.body.append(dialog);
       dialog.showModal();
+      no.focus();
     });
   }
 
@@ -395,6 +406,13 @@ if (typeof document !== "undefined") {
     const title = document.createElement("h2");
     title.textContent = card.title.en;
     host.append(title);
+    const facts = ["en", "am", "om"].map((code) => {
+      const klassKey = `class_${card.adherenceClass}`;
+      const klass = i18nT(code, klassKey);
+      const pct = card.adherencePercent === null ? i18nT(code, "class_insufficient") : `${card.adherencePercent}%`;
+      const word = klass === klassKey ? card.adherenceClass : klass;
+      return `${i18nT(code, "labelNext")}: ${card.nextDue} · ${card.nextDueEthiopian}. ${pct} ${word}.`;
+    });
     for (const line of [
       card.title.am,
       card.title.om,
@@ -402,8 +420,7 @@ if (typeof document !== "undefined") {
       card.caregiver,
       `${card.phone} (demo)`,
       card.hospitalId,
-      `Next ${card.nextDue} · ${card.nextDueEthiopian}`,
-      `${card.adherencePercent}% ${card.adherenceClass}`,
+      ...facts,
       card.disclaimer.en,
       card.disclaimer.am,
       card.disclaimer.om,

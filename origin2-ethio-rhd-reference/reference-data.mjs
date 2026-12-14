@@ -7,31 +7,51 @@ export const CENTERS = [
     id: "cce",
     names: { en: "Cardiac Center Ethiopia", am: "የኢትዮጵያ የልብ ማዕከል", om: "Giddugala Onnee Itoophiyaa" },
     city: { en: "Addis Ababa", am: "አዲስ አበባ", om: "Finfinnee" },
-    focus: "Pediatric and adult cardiac follow-up, including rheumatic heart disease",
+    focus: {
+      en: "Pediatric and adult cardiac follow-up, including rheumatic heart disease",
+      am: "የሕፃናትና የጎልማሶች የልብ ክትትል፣ የሩማቲክ የልብ በሽታን ጨምሮ",
+      om: "Hordoffii onnee daa'immanii fi ga'eessotaa, dhukkuba onnee ruumaatikii dabalatee",
+    },
   },
   {
     id: "tash",
     names: { en: "Tikur Anbessa Specialized Hospital", am: "ጥቁር አንበሳ ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Tikur Anbessa" },
     city: { en: "Addis Ababa", am: "አዲስ አበባ", om: "Finfinnee" },
-    focus: "National teaching hospital with cardiac follow-up",
+    focus: {
+      en: "National teaching hospital with cardiac follow-up",
+      am: "ብሔራዊ የማስተማር ሆስፒታል ከልብ ክትትል ጋር",
+      om: "Hospitaala barnootaa biyyaalessaa kan hordoffii onnee qabu",
+    },
   },
   {
     id: "tibebe-ghion",
     names: { en: "Tibebe Ghion Specialized Hospital", am: "ጥበበ ጊዮን ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Tibebe Ghion" },
     city: { en: "Bahir Dar", am: "ባሕር ዳር", om: "Baahir Daar" },
-    focus: "Teaching hospital cardiac and chronic care follow-up",
+    focus: {
+      en: "Teaching hospital cardiac and chronic care follow-up",
+      am: "የማስተማር ሆስፒታል የልብና የዘላቂ ሕመም ክትትል",
+      om: "Hordoffii onnee fi yaalaa yeroo dheeraa hospitaala barnootaa",
+    },
   },
   {
     id: "felege-hiwot",
     names: { en: "Felege Hiwot Specialized Hospital", am: "ፈለገ ሕይወት ስፔሻላይዝድ ሆስፒታል", om: "Hospitaala Addaa Felege Hiwot" },
     city: { en: "Bahir Dar", am: "ባሕር ዳር", om: "Baahir Daar" },
-    focus: "Regional referral hospital with medical follow-up",
+    focus: {
+      en: "Regional referral hospital with medical follow-up",
+      am: "የክልል ሪፈራል ሆስፒታል ከሕክምና ክትትል ጋር",
+      om: "Hospitaala ergaa naannoo kan hordoffii yaalaa qabu",
+    },
   },
   {
     id: "uog",
     names: { en: "University of Gondar Hospital", am: "የጎንዳር ዩኒቨርሲቲ ሆስፒታል", om: "Hospitaala Yuunivarsiitii Gondar" },
     city: { en: "Gondar", am: "ጎንዳር", om: "Gondar" },
-    focus: "University hospital cardiac and rheumatic follow-up",
+    focus: {
+      en: "University hospital cardiac and rheumatic follow-up",
+      am: "የዩኒቨርሲቲ ሆስፒታል የልብና የሩማቲክ ክትትል",
+      om: "Hordoffii onnee fi ruumaatikii hospitaala yuunivarsiitii",
+    },
   },
 ];
 
@@ -78,7 +98,7 @@ export function listCardiacCenters(args = {}) {
     id: center.id,
     name: center.names[lang] || center.names.en,
     city: center.city[lang] || center.city.en,
-    focus: center.focus,
+    focus: center.focus[lang] || center.focus.en,
     confirmBeforeTravel: true,
   }));
   return {

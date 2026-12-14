@@ -8,6 +8,7 @@ import { planLivePeerContact } from "../packages/core-tools/peer-gate.mjs";
 import { STRINGS } from "../origin1-cardiac-companion/i18n.mjs";
 import { STRINGS as ORIGIN2 } from "../origin2-ethio-rhd-reference/i18n.mjs";
 import { corsListed } from "../origin1-cardiac-companion/site.js";
+import { listCardiacCenters } from "../origin2-ethio-rhd-reference/reference-data.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (rel) => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
@@ -142,6 +143,33 @@ test("Origin 2 chrome and the confirm dialog share language keys", () => {
   assert.match(bridge2, /https:\/\/ethio-rhd-reference\.vercel\.app\//);
   assert.match(origin1Css, /:lang\(am\) \.mesh/);
   assert.match(origin2Css, /:lang\(am\) \.mesh/);
+  assert.match(origin1Css, /:lang\(am\) h1/);
+  assert.match(origin1Css, /:lang\(am\) \.kicker/);
+  assert.match(origin1Css, /:lang\(am\) \.check-badge/);
+  assert.match(origin2Css, /:lang\(am\) h1/);
+  const origin1Html = readFileSync(path.join(root, "origin1-cardiac-companion/index.html"), "utf8");
+  assert.match(origin1Html, /data-i18n="judgeKicker"/);
+  assert.notEqual(STRINGS.am.receiptMarkRefused, STRINGS.en.receiptMarkRefused);
+  assert.notEqual(STRINGS.om.valueNone, STRINGS.en.valueNone);
+  assert.equal(STRINGS.en.receiptMarkStaged, "STAGED");
+  assert.match(site, /receiptMarkRefused/);
+  assert.match(site, /emptyMark/);
+  assert.match(script, /no\.focus\(\)/);
+  assert.match(script, /labelNext/);
+  const origin2Script = readFileSync(path.join(root, "origin2-ethio-rhd-reference/script.js"), "utf8");
+  assert.match(origin2Script, /__repaintTables/);
+  assert.match(origin2Script, /data-food-note/);
+  assert.match(origin2Script, /bandHigh/);
+  assert.match(origin2, /data-food-note="gomen"/);
+  assert.match(origin2, /data-center-focus="cce"/);
+  assert.match(origin2, /Leafy gomen is rich in vitamin K/);
+  const amCenters = listCardiacCenters({ lang: "am" }).centers;
+  const enCenters = listCardiacCenters({ lang: "en" }).centers;
+  const omCenters = listCardiacCenters({ lang: "om" }).centers;
+  assert.match(enCenters[0].focus, /rheumatic heart disease/);
+  assert.notEqual(amCenters[0].focus, enCenters[0].focus);
+  assert.notEqual(omCenters[0].focus, enCenters[0].focus);
+  assert.equal(amCenters.length, 5);
 });
 
 test("cross-origin CORS success does not require the hidden ACAO header", () => {

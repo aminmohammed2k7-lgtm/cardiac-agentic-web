@@ -130,7 +130,10 @@ tr:last-child td { border-bottom: 0; }
 :lang(am) .badge,
 :lang(am) th,
 :lang(am) dt,
-:lang(am) .band {
+:lang(am) .band,
+:lang(am) h1,
+:lang(am) h2,
+:lang(am) h3 {
   letter-spacing: 0;
   text-transform: none;
 }
