@@ -19,31 +19,31 @@
   <script type="module" src="./site.js"></script>
 </head>
 <body class="origin origin-private">
-  <a class="skip-link" href="#main">Skip to main content</a>
+  <a class="skip-link" href="#main" data-i18n="skipMain">Skip to main content</a>
   <header class="mast">
-    <nav class="mast-row" aria-label="Site">
+    <nav class="mast-row" aria-label="Site" data-i18n-aria="navSite">
       <p class="mesh" data-i18n="mesh">Ethiopian cardiac follow-up</p>
       <span class="badge" data-i18n="placeBadge">This browser</span>
       <span class="badge badge-quiet" data-i18n="privateBadge">Private record</span>
       <span id="mount-badge" class="badge badge-quiet" data-state="checking">Checking this page</span>
-      <div class="lang-switch" role="group" aria-label="Language">
+      <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="langGroup">
         <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
         <button type="button" data-lang="am" lang="am" aria-pressed="false">አማርኛ</button>
         <button type="button" data-lang="om" lang="om" aria-pressed="false">Afaan Oromo</button>
       </div>
-      <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Ethio RHD Reference <span class="sep">opens in a new tab</span></a>
+      <a class="peer-link" href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Ethio RHD Reference <span class="sep" data-i18n="opensTab">opens in a new tab</span></a>
     </nav>
     <h1>Cardiac Companion</h1>
     <p class="lede" data-i18n="lede">Your next injection, 12-month record, and clinic card stay in this browser. Nothing here is a dose or a diagnosis.</p>
     <p class="sample" data-i18n="sampleBanner">Sample patient on this browser, not a hospital record: Abebe Bekele, caregiver Almaz Tadesse, hospital ID TASH-10428, phone +251 900 000 000 (demo).</p>
-    <div class="mode-switch" role="group" aria-label="Page mode">
+    <div class="mode-switch" role="group" aria-label="Page mode" data-i18n-aria="pageMode">
       <button type="button" data-mode="patient" data-i18n="modePatient" aria-pressed="true">Patient workspace</button>
       <button type="button" data-mode="judge" data-i18n="modeJudge" aria-pressed="false">Judge and spec inspector</button>
     </div>
   </header>
   <main id="main" tabindex="-1">
     <div id="patient-workspace">
-      <section class="grid" aria-label="Schedule">
+      <section class="grid" aria-label="Schedule" data-i18n-aria="scheduleLabel">
         <article>
           <h2 data-i18n="nextInjection">Next injection</h2>
           <p class="stat" id="next-due">2026-12-31</p>
@@ -194,7 +194,7 @@
           <li><span class="check-badge" data-state="pending">Pending</span> sly_data stays off the peer hop. (Click to verify)</li>
           <li><span class="check-badge" data-state="pending">Pending</span> Denied origin, repeated hop, over-budget call, and malformed manifest. (Click to verify)</li>
         </ol>
-        <nav class="spec-foot" aria-label="Spec files">
+        <nav class="spec-foot" aria-label="Spec files" data-i18n-aria="specNav">
           <a href="./agent-manifest.json">agent-manifest.json</a>
           <a href="./cardiac_companion.network.json">cardiac_companion.network.json</a>
           <a href="./links.json">links.json</a>
@@ -204,8 +204,8 @@
       </section>
     </div>
     <footer class="site-foot">
-      <p>Not a medical device. The sample log stays in this browser.</p>
-      <a href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Ethio RHD Reference <span class="sep">opens in a new tab</span></a>
+      <p data-i18n="footNote">Not a medical device. The sample log stays in this browser.</p>
+      <a href="https://ethio-rhd-reference.vercel.app/" target="_blank" rel="noopener noreferrer">Ethio RHD Reference <span class="sep" data-i18n="opensTab">opens in a new tab</span></a>
     </footer>
   </main>
 </body>

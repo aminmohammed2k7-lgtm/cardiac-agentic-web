@@ -9,6 +9,8 @@ The 28-day penicillin date, including a date in Pagume, is computed locally on O
 | 1 | `origin1-cardiac-companion/` | `https://cardiac-agentic-origin1.vercel.app` | Private patient workspace |
 | 2 | `origin2-ethio-rhd-reference/` | `https://ethio-rhd-reference.vercel.app` | Public reference peer |
 
+Origin 1 and Origin 2 switch the visible page chrome among English, Amharic, and Afaan Oromo. That covers headings, forms, empty states, errors, the log confirmation, and the assistant status. Long vitamin K notes and the center focus sentences stay in English beside the translated names.
+
 Shared, zero-dependency modules live in `packages/core-tools/` and are copied into each origin at `vendor/core-tools/` so a Vercel project rooted on one origin still deploys.
 
 ## What changed after 11 November 2026

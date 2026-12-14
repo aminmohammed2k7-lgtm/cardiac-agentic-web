@@ -1,4 +1,5 @@
 import { withBootDeadline, ASSISTANT_BOOT_MS } from "./vendor/core-tools/boot-deadline.mjs";
+import { applyLanguage, t } from "./i18n.mjs";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -42,7 +43,8 @@ export class AssistantMount {
     const raced = await withBootDeadline(work, ASSISTANT_BOOT_MS);
     if (raced.timedOut) {
       AssistantMount.booting = false;
-      if (status) status.textContent = "The assistant is still loading. The tables on this page still work.";
+      assistantStatusKey = "assistantTimeout";
+      if (status) status.textContent = t(uiLang(), "assistantTimeout");
       setOriginBadge("page-only");
       if (retry) retry.hidden = false;
       work.then((booted) => AssistantMount.finishBoot(booted, status)).catch((error) => {
@@ -65,10 +67,9 @@ export class AssistantMount {
     AssistantMount.defaultConsent = booted.engine.onConsent;
     booted.engine.onConsent = AssistantMount.consent;
     const needsKey = AssistantMount.needsKey(booted.engine);
+    assistantStatusKey = needsKey ? "assistantNeedsKey" : "assistantReady";
     if (status) {
-      status.textContent = needsKey
-        ? "The tables work without a key. Add a model key below if you want the assistant to answer."
-        : "The assistant is connected. Your model key stays in this browser.";
+      status.textContent = t(uiLang(), assistantStatusKey);
     }
     const box = document.getElementById("assistant-diagnostic");
     if (box) {
@@ -84,7 +85,8 @@ export class AssistantMount {
   }
 
   static failBoot(status, error) {
-    const fallback = "The assistant could not load. The tables on this page still work.";
+    assistantStatusKey = "assistantFailed";
+    const fallback = t(uiLang(), "assistantFailed");
     const detail = String(error?.message || fallback)
       .replace(/\b(?:sk-|gsk_|AIza|otari_|otk_)[A-Za-z0-9_-]{8,}\b/g, "[key removed]")
       .replace(/Bearer\s+\S+/gi, "Bearer [key removed]")
@@ -122,7 +124,7 @@ export class AssistantMount {
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      first.textContent = t(uiLang(), "greeting");
     }
   }
 
@@ -328,24 +330,46 @@ export class AssistantMount {
   }
 }
 
+function uiLang() {
+  return document.documentElement.lang || "en";
+}
+
 function setOriginBadge(state) {
   const badge = document.getElementById("mount-badge");
   if (!badge) return;
   const words = {
-    checking: "Assistant starting",
-    ready: "Assistant ready",
-    "needs-key": "Assistant needs a key",
-    "page-only": "Assistant unavailable",
+    checking: t(uiLang(), "badgeChecking"),
+    ready: t(uiLang(), "badgeReady"),
+    "needs-key": t(uiLang(), "badgeNeedsKey"),
+    "page-only": t(uiLang(), "badgePageOnly"),
   };
   badge.dataset.state = state;
   badge.textContent = words[state] || words.checking;
 }
 
-// Boot only in a browser. Node tests import this file to check the dialog's words.
+function paintAssistant() {
+  const status = document.querySelector("#assistant-status");
+  const badge = document.getElementById("mount-badge");
+  if (badge?.dataset.state) setOriginBadge(badge.dataset.state);
+  if (!status || !assistantStatusKey) return;
+  status.textContent = t(uiLang(), assistantStatusKey);
+}
+
+let assistantStatusKey = "assistantStatus";
+
 if (typeof window !== "undefined") {
+  window.__originPhrase = (key) => t(uiLang(), key);
+  document.querySelectorAll("[data-lang]").forEach((button) => {
+    button.addEventListener("click", () => {
+      applyLanguage(document, button.getAttribute("data-lang"));
+      paintAssistant();
+      window.__repaintReference?.();
+      if (AssistantMount.engine && !AssistantMount.needsKey(AssistantMount.engine)) AssistantMount.greet();
+    });
+  });
   document.getElementById("assistant-retry")?.addEventListener("click", () => {
-    const status = document.querySelector("#assistant-status");
-    if (status) status.textContent = "The assistant is loading again.";
+    assistantStatusKey = "assistantLoading";
+    paintAssistant();
     const box = document.getElementById("assistant-diagnostic");
     if (box) {
       box.textContent = "";

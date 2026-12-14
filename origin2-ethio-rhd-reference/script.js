@@ -1,12 +1,13 @@
 // @ts-nocheck
 import { convertCalendar, bpgNextDue, vitaminKFoods, listCardiacCenters } from "./reference-data.mjs";
 import { pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
+import { fill, lang, t } from "./i18n.mjs";
+
+const shown = { cal: null, due: null, food: null, center: null };
 
 function mount(id, node) {
   const host = document.getElementById(id);
-  if (host) {
-    host.replaceChildren(node);
-  }
+  if (host) host.replaceChildren(node);
 }
 
 function line(text, kind) {
@@ -16,31 +17,44 @@ function line(text, kind) {
   return node;
 }
 
+function setInvalid(ids, invalid) {
+  for (const id of ids) {
+    const node = document.getElementById(id);
+    if (!node) continue;
+    if (invalid) node.setAttribute("aria-invalid", "true");
+    else node.removeAttribute("aria-invalid");
+  }
+}
+
 function showCalendar(value) {
   const wrap = document.createElement("div");
   if (!value?.ok) {
-    wrap.append(line(value?.reason || "Could not convert that date.", "result-error"));
+    wrap.append(line(t(lang(), "errConvert"), "result-error"));
     return wrap;
   }
-  wrap.append(line(`${value.gregorian} is ${value.label}.`));
+  wrap.append(line(fill(lang(), "lineIs", { gregorian: value.gregorian, label: value.label })));
   return wrap;
 }
 
 function showDue(value) {
   const wrap = document.createElement("div");
   if (!value?.ok) {
-    wrap.append(line(value?.reason || "Could not compute that date.", "result-error"));
+    wrap.append(line(t(lang(), "errDue"), "result-error"));
     return wrap;
   }
-  wrap.append(line(`Next date ${value.nextDue}, ${value.nextDueEthiopian.label}.`));
-  wrap.append(line(`Status ${value.status}. Interval ${value.intervalDays} days.`));
+  const status = t(lang(), `status_${value.status}`);
+  wrap.append(line(fill(lang(), "lineNext", { date: value.nextDue, label: value.nextDueEthiopian.label })));
+  wrap.append(line(fill(lang(), "lineStatus", {
+    status: status === `status_${value.status}` ? value.status : status,
+    days: value.intervalDays,
+  })));
   return wrap;
 }
 
 function showCenters(value) {
   const wrap = document.createElement("div");
   if (!value?.centers?.length) {
-    wrap.append(line(value?.note || "No centers matched.", "result-error"));
+    wrap.append(line(t(lang(), "errNoCenter"), "result-error"));
     return wrap;
   }
   for (const center of value.centers) {
@@ -51,13 +65,14 @@ function showCenters(value) {
     row.append(name, document.createTextNode(` ${center.city}. ${center.focus}`));
     wrap.append(row);
   }
-  wrap.append(line(value.note));
+  wrap.append(line(t(lang(), "centerNote"), "result-empty"));
   return wrap;
 }
+
 function showFoods(value) {
   const wrap = document.createElement("div");
   if (!value?.foods?.length) {
-    wrap.append(line("No foods matched.", "result-error"));
+    wrap.append(line(t(lang(), "errNoFood"), "result-error"));
     return wrap;
   }
   for (const food of value.foods) {
@@ -68,42 +83,74 @@ function showFoods(value) {
     row.append(name, document.createTextNode(` (${food.vitaminK}). ${food.note}`));
     wrap.append(row);
   }
+  wrap.append(line(t(lang(), "foodDisclaimer"), "result-empty"));
   return wrap;
 }
 
+function paintShown() {
+  if (shown.cal) mount("cal-out", showCalendar(shown.cal));
+  if (shown.due) mount("bpg-out", showDue(shown.due));
+  if (shown.food) mount("food-out", showFoods(shown.food));
+  if (shown.center) mount("center-out", showCenters(shown.center));
+  const run = document.getElementById("run-status");
+  if (run && !run.hidden) run.textContent = t(lang(), "runDone");
+}
+
 if (typeof document !== "undefined") {
+  window.__repaintReference = paintShown;
   document.getElementById("cal-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const gregorian = String(data.get("gregorian") || "");
-    const ethiopian = String(data.get("ethiopian") || "");
-    mount("cal-out", showCalendar(convertCalendar(gregorian ? { gregorian } : { ethiopian })));
+    const gregorian = String(data.get("gregorian") || "").trim();
+    const ethiopian = String(data.get("ethiopian") || "").trim();
+    const value = convertCalendar(gregorian ? { gregorian } : { ethiopian });
+    const usedGregorian = gregorian.length > 0;
+    shown.cal = value;
+    setInvalid(["cal-gregorian"], (usedGregorian || ethiopian.length === 0) && !value.ok);
+    setInvalid(["cal-ethiopian"], !usedGregorian && ethiopian.length > 0 && !value.ok);
+    mount("cal-out", showCalendar(value));
   });
   document.getElementById("bpg-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    mount("bpg-out", showDue(bpgNextDue({ lastInjection: String(data.get("last") || "") })));
+    const value = bpgNextDue({ lastInjection: String(data.get("last") || "").trim() });
+    shown.due = value;
+    setInvalid(["bpg-last"], !value.ok);
+    mount("bpg-out", showDue(value));
   });
   document.getElementById("food-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    mount("food-out", showFoods(vitaminKFoods({ query: String(data.get("q") || ""), lang: String(data.get("lang") || "en") })));
+    const value = vitaminKFoods({ query: String(data.get("q") || "").trim(), lang: String(data.get("lang") || "en") });
+    shown.food = value;
+    setInvalid(["food-q"], !value.foods?.length);
+    mount("food-out", showFoods(value));
   });
   document.getElementById("center-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    mount("center-out", showCenters(listCardiacCenters({
-      city: String(data.get("city") || ""),
+    const value = listCardiacCenters({
+      city: String(data.get("city") || "").trim(),
       lang: String(data.get("lang") || "en"),
-    })));
+    });
+    shown.center = value;
+    setInvalid(["center-city"], !value.centers?.length);
+    mount("center-out", showCenters(value));
   });
   document.getElementById("run-reference")?.addEventListener("click", () => {
     const today = localToday();
     const sample = pagumeWindow(today);
-    mount("cal-out", showCalendar(convertCalendar({ gregorian: sample.pagumeIso })));
-    mount("bpg-out", showDue(bpgNextDue({ lastInjection: sample.lastInjection, asOf: today })));
-    mount("food-out", showFoods(vitaminKFoods({ query: "gomen", lang: "en" })));
-    mount("center-out", showCenters(listCardiacCenters({ city: "Bahir Dar", lang: "om" })));
+    shown.cal = convertCalendar({ gregorian: sample.pagumeIso });
+    shown.due = bpgNextDue({ lastInjection: sample.lastInjection, asOf: today });
+    shown.food = vitaminKFoods({ query: "gomen", lang: "en" });
+    shown.center = listCardiacCenters({ city: "Bahir Dar", lang: "om" });
+    setInvalid(["cal-gregorian", "cal-ethiopian", "bpg-last", "food-q", "center-city"], false);
+    paintShown();
+    const run = document.getElementById("run-status");
+    if (run) {
+      run.hidden = false;
+      run.textContent = t(lang(), "runDone");
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("try-heading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   });
@@ -115,4 +162,3 @@ function localToday() {
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
 }
-

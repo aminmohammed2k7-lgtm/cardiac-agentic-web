@@ -119,7 +119,8 @@ export class AssistantMount {
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      const lang = document.documentElement.lang || "en";
+      first.textContent = i18nT(lang, "greeting");
     }
   }
 
@@ -256,8 +257,17 @@ export class AssistantMount {
       // The dialog then opens the exact call, and the visitor decides.
       console.error("Could not add details to the confirmation dialog");
     }
+    const words = { ...AssistantMount.DIALOGS[item.action] };
+    if (item.action === "log_bpg_injection" && typeof document !== "undefined") {
+      const lang = document.documentElement.lang || "en";
+      const date = String(item.arguments?.date || "");
+      words.title = i18nT(lang, "confirmLogTitle");
+      words.sentence = i18nT(lang, "confirmLogBody").replace("{date}", date || i18nT(lang, "detailNotSet"));
+      words.confirm = i18nT(lang, "confirmSave");
+      words.decline = i18nT(lang, "confirmDont");
+    }
     return {
-      ...AssistantMount.DIALOGS[item.action],
+      ...words,
       details: details,
       refusal: details.refusal,
       exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
@@ -276,10 +286,14 @@ export class AssistantMount {
    */
   static reviewDetails(action, args) {
     if (action === "log_bpg_injection") {
+      const lang = typeof document !== "undefined" ? (document.documentElement.lang || "en") : "en";
       if (!args || !/^\d{4}-\d{2}-\d{2}$/.test(String(args.date || ""))) {
-        return { refusal: "Pass the injection date as YYYY-MM-DD." };
+        return { refusal: i18nT(lang, "agentDateRefusal") };
       }
-      return { Date: args.date, Place: args.place || "Not set" };
+      return {
+        [i18nT(lang, "detailDate")]: args.date,
+        [i18nT(lang, "detailPlace")]: args.place || i18nT(lang, "detailNotSet"),
+      };
     }
     return {};
   }
@@ -306,7 +320,7 @@ export class AssistantMount {
     dialog.append(heading, sentence);
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
-    exactLabel.textContent = "Technical details";
+    exactLabel.textContent = i18nT(document.documentElement.lang || "en", "technicalDetails");
     const exactText = document.createElement("pre");
     exactText.textContent = content.exact;
     exact.append(exactLabel, exactText);
@@ -935,6 +949,10 @@ const UI = {
 
 let uiLang = "en";
 
+if (typeof window !== "undefined") {
+  window.__originPhrase = (key) => i18nT(uiLang, key);
+}
+
 function applyLang(lang) {
   uiLang = UI[lang] ? lang : "en";
   document.documentElement.lang = uiLang === "en" ? "en" : uiLang;
@@ -943,6 +961,10 @@ function applyLang(lang) {
     const fromPack = i18nT(uiLang, key);
     const value = fromPack !== key ? fromPack : UI[uiLang][key];
     if (value) node.textContent = value;
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-aria");
+    node.setAttribute("aria-label", i18nT(uiLang, key));
   });
   document.querySelectorAll("[data-lang]").forEach((button) => {
     button.setAttribute("aria-pressed", button.getAttribute("data-lang") === uiLang ? "true" : "false");
@@ -956,6 +978,8 @@ function applyLang(lang) {
   if (badge?.dataset.state) setMountBadge(badge.dataset.state);
   paintAssistantStatus();
   paintSection6();
+  window.__repaintLogNote?.();
+  AssistantMount.greet();
 }
 
 function mountLanguage() {

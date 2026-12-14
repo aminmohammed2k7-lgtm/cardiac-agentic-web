@@ -195,7 +195,41 @@ button:disabled {
   filter: none;
 }
 .button-quiet { background: transparent; color: var(--forest); border: 1px solid var(--border-control); }
+.field-hint { margin: 4px 0 10px; color: var(--muted); font-family: var(--sans); font-size: 0.85rem; }
+.swipe-hint { display: none; margin: 0 0 8px; color: var(--muted); font-family: var(--sans); font-size: 0.85rem; }
+.lang-switch { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.lang-switch button {
+  background: transparent;
+  color: var(--forest);
+  border: 1px solid var(--border-control);
+  min-height: 44px;
+  padding: 0 12px;
+}
+.lang-switch button[aria-pressed="true"] { background: var(--forest); color: #fffaf3; }
+.lang-switch button:hover:not(:disabled),
+.lang-switch button:focus-visible {
+  background: var(--forest);
+  color: #fffaf3;
+  filter: none;
+}
+.lang-switch button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  filter: none;
+  background: #e7dfd4;
+  color: #5c534c;
+}
 #agent-app { --ns-primary: #8c3b2a; --ns-accent: #1b4336; --ns-bg: #fffaf3; --ns-fg: #241910; }
+#agent-app .ns-inputbar button:disabled,
+#agent-app .ns-w-btn:disabled,
+#agent-app .ns-w-choice:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  filter: none;
+  background: #e7dfd4;
+  color: #5c534c;
+  border: 1px solid var(--border-control);
+}
 .skip-link {
   position: absolute;
   left: 12px;
@@ -212,14 +246,7 @@ button:disabled {
 @media (max-width: 720px) {
   .peer-link { margin-left: 0; }
   .assistant-panels { grid-template-columns: 1fr; }
-  .table-wrap::before {
-    content: "Swipe sideways to see every column.";
-    display: block;
-    margin: 0 0 8px;
-    color: var(--muted);
-    font-family: var(--sans);
-    font-size: 0.85rem;
-  }
+  .swipe-hint { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

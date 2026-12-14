@@ -19,15 +19,29 @@ window.addEventListener("unhandledrejection", (event) => {
   showBootFault(message);
 });
 
+function bootPhrase(key, fallback) {
+  try {
+    const fn = window.__originPhrase;
+    if (typeof fn === "function") {
+      const value = fn(key);
+      if (value && value !== key) return value;
+    }
+  } catch {
+    // Keep the English fallback when the page script has not started.
+  }
+  return fallback;
+}
+
 function showBootFault(message) {
   const box = document.getElementById("assistant-diagnostic");
   if (box && !box.textContent) {
     box.hidden = false;
-    box.textContent = `Assistant did not start: ${redactBootMessage(message)}`;
+    const detail = redactBootMessage(message);
+    box.textContent = bootPhrase("bootFault", "Assistant did not start: {detail}").replace("{detail}", detail);
   }
   const badge = document.getElementById("mount-badge");
   if (badge && badge.dataset.state === "checking") {
     badge.dataset.state = "page-only";
-    badge.textContent = "Page works without the assistant";
+    badge.textContent = bootPhrase("badgePageOnly", "Page works without the assistant");
   }
 }

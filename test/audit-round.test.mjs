@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { withBootDeadline } from "../packages/core-tools/boot-deadline.mjs";
 import { planLivePeerContact } from "../packages/core-tools/peer-gate.mjs";
 import { STRINGS } from "../origin1-cardiac-companion/i18n.mjs";
+import { STRINGS as ORIGIN2 } from "../origin2-ethio-rhd-reference/i18n.mjs";
 import { corsListed } from "../origin1-cardiac-companion/site.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -55,12 +56,12 @@ test("Origin 1 language packs share the same keys", () => {
   assert.notEqual(STRINGS.om.badgeReady, STRINGS.en.badgeReady);
   const origin2 = readFileSync(path.join(root, "origin2-ethio-rhd-reference/index.html"), "utf8");
   assert.match(origin2, /aria-labelledby="cal-heading"/);
-  assert.match(origin2, /<th scope="col">/);
-  const lede = origin2.match(/<p class="lede">([\s\S]*?)<\/p>/);
+  assert.match(origin2, /<th scope="col"/);
+  const lede = origin2.match(/<p class="lede"[^>]*>([\s\S]*?)<\/p>/);
   assert.ok(lede);
   assert.match(lede[1], /Not a medical device/);
   assert.equal(lede[1].includes("reference_guide"), false);
-  assert.match(origin2, /<summary>Spec files<\/summary>/);
+  assert.match(origin2, /<summary[^>]*>Spec files<\/summary>/);
   assert.match(origin2, /id="assistant-diagnostic"[^>]*hidden/);
   assert.match(origin2, /data-state="checking"/);
   const origin2Watch = readFileSync(path.join(root, "origin2-ethio-rhd-reference/boot-watchdog.js"), "utf8");
@@ -90,6 +91,46 @@ test("Origin 1 language packs share the same keys", () => {
   assert.equal(html.includes("npm publication is pending"), false);
   assert.equal(html.includes("+251911234567"), false);
   assert.equal(html.includes("Assistant loading"), false);
+});
+
+test("Origin 2 chrome and the confirm dialog share language keys", () => {
+  const keys = Object.keys(ORIGIN2.en).sort();
+  assert.deepEqual(Object.keys(ORIGIN2.am).sort(), keys);
+  assert.deepEqual(Object.keys(ORIGIN2.om).sort(), keys);
+  assert.notEqual(ORIGIN2.am.lede, ORIGIN2.en.lede);
+  assert.notEqual(ORIGIN2.om.lede, ORIGIN2.en.lede);
+  assert.match(ORIGIN2.en.calIntro, /computes the patient's next penicillin date locally/);
+  assert.notEqual(STRINGS.am.confirmLogTitle, STRINGS.en.confirmLogTitle);
+  assert.notEqual(STRINGS.om.dateFuture, STRINGS.en.dateFuture);
+  assert.match(STRINGS.en.dateFuture, /future/);
+  assert.match(STRINGS.en.dateTooClose, /21 days/);
+  assert.notEqual(STRINGS.am.greeting, STRINGS.en.greeting);
+  const origin2 = readFileSync(path.join(root, "origin2-ethio-rhd-reference/index.html"), "utf8");
+  assert.match(origin2, /data-lang="am"/);
+  assert.match(origin2, /data-i18n="lede"/);
+  assert.match(origin2, /data-i18n-aria="langGroup"/);
+  assert.match(origin2, /data-i18n="dirToEth"/);
+  const status = origin2.match(/<p id="assistant-status"[^>]*>/);
+  assert.ok(status);
+  assert.equal(status[0].includes("data-i18n"), false);
+  const badge = origin2.match(/<span id="mount-badge"[^>]*>/);
+  assert.ok(badge);
+  assert.equal(badge[0].includes("data-i18n"), false);
+  const origin1Css = readFileSync(path.join(root, "origin1-cardiac-companion/styles.css"), "utf8");
+  const origin2Css = readFileSync(path.join(root, "origin2-ethio-rhd-reference/styles.css"), "utf8");
+  for (const css of [origin1Css, origin2Css]) {
+    assert.match(css, /#agent-app \.ns-inputbar button:disabled/);
+    assert.match(css, /#agent-app \.ns-w-btn:disabled/);
+    assert.match(css, /#agent-app \.ns-w-choice:disabled/);
+  }
+  assert.equal(origin2Css.includes("Swipe sideways to see every column."), false);
+  assert.match(origin2Css, /\.swipe-hint/);
+  const script = readFileSync(path.join(root, "origin1-cardiac-companion/script.js"), "utf8");
+  assert.match(script, /function noteText/);
+  assert.match(script, /reasonKey: problem\.key/);
+  const site = readFileSync(path.join(root, "origin1-cardiac-companion/site.js"), "utf8");
+  assert.match(site, /i18nT\(lang, "confirmLogTitle"\)/);
+  assert.match(site, /i18nT\(lang, "greeting"\)/);
 });
 
 test("cross-origin CORS success does not require the hidden ACAO header", () => {

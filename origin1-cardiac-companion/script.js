@@ -71,13 +71,13 @@ class Page {
 
   injectionProblem(date) {
     const today = todayIso();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "Pass date as YYYY-MM-DD.";
-    if (diffDays(today, date) > 0) return "A future date cannot be logged.";
-    if (this.state.injections.includes(date)) return "That date is already in the log.";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { key: "dateFormat", reason: "Pass date as YYYY-MM-DD." };
+    if (diffDays(today, date) > 0) return { key: "dateFuture", reason: "A future date cannot be logged." };
+    if (this.state.injections.includes(date)) return { key: "dateDuplicate", reason: "That date is already in the log." };
     for (const existing of this.state.injections) {
-      if (Math.abs(diffDays(existing, date)) < 21) return "That date is under 21 days from another injection.";
+      if (Math.abs(diffDays(existing, date)) < 21) return { key: "dateTooClose", reason: "That date is under 21 days from another injection." };
     }
-    return "";
+    return null;
   }
 
   getState() {
@@ -161,25 +161,27 @@ class Page {
       const dialog = document.createElement("dialog");
       dialog.className = "confirm-log";
       const removing = preview.place === "remove";
+      const lang = this.state.lang || "en";
       const title = document.createElement("h2");
-      title.textContent = removing ? "Remove this injection?" : "Log this injection?";
+      title.textContent = removing ? i18nT(lang, "confirmRemoveTitle") : i18nT(lang, "confirmLogTitle");
       const sentence = document.createElement("p");
-      sentence.textContent = removing
-        ? `This removes ${preview.date} from this device only.`
-        : `This saves ${preview.date} on this device only. It does not tell a hospital.`;
+      sentence.textContent = (removing ? i18nT(lang, "confirmRemoveBody") : i18nT(lang, "confirmLogBody")).replace("{date}", preview.date);
       const extra = document.createElement("p");
-      extra.textContent = "Nothing changes until you confirm.";
+      extra.textContent = i18nT(lang, "confirmExtra");
       const yes = document.createElement("button");
       yes.type = "button";
-      yes.textContent = removing ? "Remove injection" : "Save injection";
+      yes.textContent = removing ? i18nT(lang, "confirmRemove") : i18nT(lang, "confirmSave");
       const no = document.createElement("button");
       no.type = "button";
       no.className = "button-quiet";
-      no.textContent = removing ? "Keep it" : "Don't save";
+      no.textContent = removing ? i18nT(lang, "confirmKeep") : i18nT(lang, "confirmDont");
+      const actions = document.createElement("div");
+      actions.className = "confirm-actions";
+      actions.append(yes, no);
       yes.addEventListener("click", () => { dialog.close(); resolve(true); });
       no.addEventListener("click", () => { dialog.close(); resolve(false); });
       dialog.addEventListener("cancel", (event) => { event.preventDefault(); dialog.close(); resolve(false); });
-      dialog.append(title, sentence, extra, yes, no);
+      dialog.append(title, sentence, extra, actions);
       document.body.append(dialog);
       dialog.showModal();
     });
@@ -188,9 +190,9 @@ class Page {
   async logInjection(args) {
     const date = String(args?.date || "").trim();
     const problem = this.injectionProblem(date);
-    if (problem) return { ok: false, reason: problem, field: "date" };
+    if (problem) return { ok: false, reason: problem.reason, reasonKey: problem.key, field: "date" };
     const confirmed = await this.confirmLog({ date, place: args?.place || "" });
-    if (!confirmed) return { ok: false, reason: "Not logged. Nothing changed.", cancelled: true };
+    if (!confirmed) return { ok: false, reason: "Not logged. Nothing changed.", reasonKey: "logCancelled", cancelled: true };
     this.state.injections = [...this.state.injections, date].sort();
     this.version += 1;
     save(this.state);
@@ -200,9 +202,9 @@ class Page {
 
   async removeLastInjection() {
     const date = this.state.injections.at(-1);
-    if (!date) return { ok: false, reason: "The log is already empty." };
+    if (!date) return { ok: false, reason: "The log is already empty.", reasonKey: "logEmpty" };
     const confirmed = await this.confirmLog({ date, place: "remove" });
-    if (!confirmed) return { ok: false, reason: "Not removed. Nothing changed.", cancelled: true };
+    if (!confirmed) return { ok: false, reason: "Not removed. Nothing changed.", reasonKey: "removeCancelled", cancelled: true };
     this.state.injections = this.state.injections.slice(0, -1);
     this.version += 1;
     save(this.state);
@@ -308,6 +310,25 @@ class Page {
 
 export const App = { page: new Page() };
 
+function noteText(page, result) {
+  if (result && result.reasonKey) return i18nT(page.state.lang, result.reasonKey);
+  return result ? result.reason : "";
+}
+
+let notePainter = null;
+
+function showNote(page, painter) {
+  notePainter = painter;
+  setLogNote(painter.text(page.state.lang || "en"), painter.error);
+}
+
+function repaintLogNote() {
+  if (!notePainter) return;
+  showNote(App.page, notePainter);
+}
+
+if (typeof window !== "undefined") window.__repaintLogNote = repaintLogNote;
+
 function setLogNote(text, isError) {
   const note = document.getElementById("log-note");
   const input = document.getElementById("injection-date");
@@ -335,7 +356,10 @@ if (typeof document !== "undefined") {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const result = await page.logInjection({ date: String(data.get("date") || "") });
-    setLogNote(result.ok ? i18nT(page.state.lang, "logSaved") : result.reason, !result.ok);
+    showNote(page, {
+      error: !result.ok,
+      text: (code) => (result.ok ? i18nT(code, "logSaved") : noteText({ state: { lang: code } }, result)),
+    });
   });
   document.getElementById("log-toggle")?.addEventListener("click", () => {
     page.showAllLog = !page.showAllLog;
@@ -343,18 +367,28 @@ if (typeof document !== "undefined") {
   });
   document.getElementById("log-overdue")?.addEventListener("click", () => {
     const result = page.loadOverdueSample();
-    const lang = page.state.lang || "en";
-    setLogNote(i18nT(lang, "logOverdueNote")
-      .replace("{status}", i18nT(lang, `status_${result.schedule.status}`))
-      .replace("{pagume}", result.pagume), false);
+    showNote(page, {
+      error: false,
+      text: (code) => i18nT(code, "logOverdueNote")
+        .replace("{status}", i18nT(code, `status_${result.schedule.status}`))
+        .replace("{pagume}", result.pagume),
+    });
   });
   document.getElementById("log-restore")?.addEventListener("click", () => {
     page.restoreSample();
-    setLogNote(i18nT(page.state.lang, "logRestored"), false);
+    showNote(page, {
+      error: false,
+      text: (code) => i18nT(code, "logRestored"),
+    });
   });
   document.getElementById("log-undo")?.addEventListener("click", async () => {
     const result = await page.removeLastInjection();
-    setLogNote(result.ok ? i18nT(page.state.lang, "logRemoved").replace("{date}", result.removed) : result.reason, !result.ok);
+    showNote(page, {
+      error: !result.ok,
+      text: (code) => (result.ok
+        ? i18nT(code, "logRemoved").replace("{date}", result.removed)
+        : noteText({ state: { lang: code } }, result)),
+    });
   });
   document.getElementById("print-card")?.addEventListener("click", () => {
     const card = page.printCardModel();

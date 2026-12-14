@@ -251,9 +251,26 @@ dialog.confirm-log {
   color: var(--ink);
 }
 dialog.confirm-log::backdrop { background: rgba(34, 28, 22, 0.35); }
+dialog.confirm-log .confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+dialog.confirm-log .confirm-actions button { margin-right: 0; }
 #clinic-card { margin-top: 12px; }
 #clinic-card[hidden] { display: none; }
 #agent-app { --ns-primary: #1b4336; --ns-accent: #8c3b2a; --ns-bg: #fffaf3; --ns-fg: #221c16; }
+#agent-app .ns-inputbar button:disabled,
+#agent-app .ns-w-btn:disabled,
+#agent-app .ns-w-choice:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  filter: none;
+  background: #e7dfd4;
+  color: #5c534c;
+  border: 1px solid var(--border-control);
+}
 @media (max-width: 720px) {
   .peer-link { margin-left: 0; }
   .assistant-panels { grid-template-columns: 1fr; }
