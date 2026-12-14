@@ -1,5 +1,21 @@
 # Cardiac Agentic Web
 
+## What it is
+
+A two-origin open agentic website for rheumatic heart disease follow-up in Ethiopia. Origin 1, [https://cardiac-agentic-origin1.vercel.app/](https://cardiac-agentic-origin1.vercel.app/), is a private patient workspace. Origin 2, [https://ethio-rhd-reference.vercel.app/](https://ethio-rhd-reference.vercel.app/), is a public calendar, a 28-day penicillin date, vitamin K notes, and a clinic directory. There is no server. No dose is calculated.
+
+## How to run
+
+No API key is required for the page calculators or the tests. From a clone, run `npm test` and `npm run check`. The local server commands are under Local preview below. The two live sites already run in a current browser.
+
+## Tech used
+
+Static HTML, CSS, and JavaScript. Open Agentic Web MVP Profile 0.3: HOCON source, a generated `.network.json`, `agent-manifest.json`, and the browser `runtime/` copied from Cognizant. Tests use Node's built-in test runner. The lockfile has no npm dependencies. The sites are two static Vercel projects. Amharic uses Noto Sans Ethiopic under the SIL Open Font License.
+
+## How it meets the challenge
+
+Both sites are public. Each publishes a network JSON file and a browser runtime, and each page is an interface for a person. Origin 2's bridge is an interface another agent site can call. Origin 1 calls Origin 2 only after the visitor allows it. This repository is a significant update after 11 November 2026, described in the next section. English is the default language. Amharic and Afaan Oromo are additional. The demo video is not stored in this repository.
+
 Two-origin **Open Agentic Web** mesh for rheumatic heart disease follow-up in Ethiopia. MVP Profile 0.3. No server code. No API key is required to run the tests or the page calculators.
 
 The 28-day penicillin date, including a date in Pagume, is computed locally on Origin 1 from the injection log. Origin 2 publishes the same calendar. After consent, only a sanitized calendar question is delegated. The date is not written into a patient log.
