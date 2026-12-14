@@ -274,7 +274,7 @@ export class AssistantMount {
     dialog.append(heading, sentence);
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
-    exactLabel.textContent = "Technical details";
+    exactLabel.textContent = t(uiLang(), "technicalDetails");
     const exactText = document.createElement("pre");
     exactText.textContent = content.exact;
     exact.append(exactLabel, exactText);
@@ -294,9 +294,11 @@ export class AssistantMount {
       exact.open = true;
     }
     const confirmButton = document.createElement("button");
+    confirmButton.type = "button";
     confirmButton.textContent = content.confirm;
     confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
     const declineButton = document.createElement("button");
+    declineButton.type = "button";
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));

@@ -169,6 +169,19 @@ test("Origin 2 chrome and the confirm dialog share language keys", () => {
   assert.match(enCenters[0].focus, /rheumatic heart disease/);
   assert.notEqual(amCenters[0].focus, enCenters[0].focus);
   assert.notEqual(omCenters[0].focus, enCenters[0].focus);
+  assert.match(origin1Css, /input\[aria-invalid="true"\]/);
+  assert.match(origin2Css, /input\[aria-invalid="true"\]/);
+  assert.notEqual(STRINGS.am.demoNoteDiet, STRINGS.en.demoNoteDiet);
+  assert.match(STRINGS.en.s6Preflight, /Preflight failed/);
+  assert.match(STRINGS.en.demoLineChecked, /Checked from today/);
+  assert.match(site, /paintDemoResult/);
+  assert.match(site, /s6Preflight/);
+  assert.match(script, /returnFocus/);
+  assert.equal(ORIGIN2.en.technicalDetails, "Technical details");
+  assert.notEqual(ORIGIN2.am.technicalDetails, ORIGIN2.en.technicalDetails);
+  assert.match(origin2Script, /data-center-city/);
+  assert.match(origin2, /data-center-city="cce"/);
+  assert.match(origin2, /Addis Ababa/);
   assert.equal(amCenters.length, 5);
 });
 

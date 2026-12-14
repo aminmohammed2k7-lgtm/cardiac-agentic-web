@@ -9,7 +9,7 @@ The 28-day penicillin date, including a date in Pagume, is computed locally on O
 | 1 | `origin1-cardiac-companion/` | `https://cardiac-agentic-origin1.vercel.app` | Private patient workspace |
 | 2 | `origin2-ethio-rhd-reference/` | `https://ethio-rhd-reference.vercel.app` | Public reference peer |
 
-Origin 1 and Origin 2 switch the visible page chrome among English, Amharic, and Afaan Oromo. That covers headings, forms, empty states, errors, the log confirmation, the assistant status, the privacy receipt words, and the three clinic-card fact lines. The vitamin K note column and the center focus column follow the page language. The food notes are the draft strings in `packages/core-tools/vitk-ethiopia.mjs`. English remains in the HTML for a browser with scripts off. The name columns stay side by side in all three languages.
+Origin 1 and Origin 2 switch the visible page chrome among English, Amharic, and Afaan Oromo. That covers headings, forms, empty states, errors, the log confirmation, the assistant status, the privacy receipt words, the judge demo result, and the three clinic-card fact lines. The vitamin K note column, the center focus column, and the city column follow the page language. The food notes are the draft strings in `packages/core-tools/vitk-ethiopia.mjs`. English remains in the HTML for a browser with scripts off. The name columns stay side by side in all three languages. An invalid date or search field uses a dark border.
 
 Shared, zero-dependency modules live in `packages/core-tools/` and are copied into each origin at `vendor/core-tools/` so a Vercel project rooted on one origin still deploys.
 

@@ -101,6 +101,7 @@ export const STRINGS = {
     mcpNote: "(static metadata, not a live model)",
     bootFault: "Assistant did not start: {detail}",
     greeting: "I can convert Ethiopian and Gregorian dates, give the next 28-day penicillin date, explain vitamin K in staple foods, and list cardiac follow-up centers. I cannot set a dose.",
+    technicalDetails: "Technical details",
   },
   am: {
     mesh: "የኢትዮጵያ የልብ ክትትል",
@@ -204,6 +205,7 @@ export const STRINGS = {
     mcpNote: "(የማይንቀሳቀስ መረጃ፣ የቀጥታ ሞዴል አይደለም)",
     bootFault: "ረዳቱ አልጀመረም: {detail}",
     greeting: "የኢትዮጵያ እና የግሪጎሪያን ቀናት እቀይራለሁ፣ ቀጣይ የ28 ቀን የፔኒሲሊን ቀን እሰጣለሁ፣ ቫይታሚን ኬን በዕለታዊ ምግቦች አብራራለሁ፣ የልብ ክትትል ማዕከላትን እዘረዝራለሁ። መጠን አልወስንም።",
+    technicalDetails: "የቴክኒክ ዝርዝር",
   },
   om: {
     mesh: "Hordoffii onnee Itoophiyaa",
@@ -307,6 +309,7 @@ export const STRINGS = {
     mcpNote: "(odeeffannoo dhaabbataa, moodeela kallatti miti)",
     bootFault: "Gargaaraan hin eegalle: {detail}",
     greeting: "Guyyaa Itoophiyaa fi Girigooriyaan ni jijjiira, guyyaa peenisiliinii 28 itti aanu ni kenna, vitaaminii K nyaata idileetti ni ibsa, giddugala hordoffii onnee ni tarreessa. Doozii hin kenu.",
+    technicalDetails: "Bal'ina teeknikaa",
   },
 };
 

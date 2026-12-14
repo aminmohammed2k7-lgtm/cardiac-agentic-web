@@ -113,6 +113,12 @@ function paintStaticTables(code) {
     cell.textContent = center.focus[chosen] || center.focus.en;
     if (chosen === "am") cell.lang = "am";
     else cell.removeAttribute("lang");
+    const cityCell = document.querySelector(`[data-center-city="${center.id}"]`);
+    if (!cityCell) continue;
+    const city = center.city[chosen] || center.city.en;
+    cityCell.textContent = city;
+    if (chosen === "am") cityCell.lang = "am";
+    else cityCell.removeAttribute("lang");
   }
   const foodLang = document.getElementById("food-lang");
   const centerLang = document.getElementById("center-lang");

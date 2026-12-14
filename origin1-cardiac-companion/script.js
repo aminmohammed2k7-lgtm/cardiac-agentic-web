@@ -158,6 +158,7 @@ class Page {
   async confirmLog(preview) {
     if (typeof document === "undefined") return Boolean(globalThis.CARDIAC_CONFIRM);
     return new Promise((resolve) => {
+      const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const dialog = document.createElement("dialog");
       dialog.className = "confirm-log";
       const removing = preview.place === "remove";
@@ -185,6 +186,7 @@ class Page {
         settled = true;
         dialog.close();
         dialog.remove();
+        if (returnFocus?.isConnected) returnFocus.focus();
         resolve(accepted);
       };
       yes.addEventListener("click", () => finish(true));
@@ -406,27 +408,33 @@ if (typeof document !== "undefined") {
     const title = document.createElement("h2");
     title.textContent = card.title.en;
     host.append(title);
-    const facts = ["en", "am", "om"].map((code) => {
+    const rows = [
+      { text: card.title.am, lang: "am" },
+      { text: card.title.om, lang: "om" },
+      { text: card.name },
+      { text: card.caregiver },
+      { text: `${card.phone} (demo)` },
+      { text: card.hospitalId },
+    ];
+    for (const code of ["en", "am", "om"]) {
       const klassKey = `class_${card.adherenceClass}`;
       const klass = i18nT(code, klassKey);
       const pct = card.adherencePercent === null ? i18nT(code, "class_insufficient") : `${card.adherencePercent}%`;
       const word = klass === klassKey ? card.adherenceClass : klass;
-      return `${i18nT(code, "labelNext")}: ${card.nextDue} · ${card.nextDueEthiopian}. ${pct} ${word}.`;
-    });
-    for (const line of [
-      card.title.am,
-      card.title.om,
-      card.name,
-      card.caregiver,
-      `${card.phone} (demo)`,
-      card.hospitalId,
-      ...facts,
-      card.disclaimer.en,
-      card.disclaimer.am,
-      card.disclaimer.om,
-    ]) {
+      rows.push({
+        text: `${i18nT(code, "labelNext")}: ${card.nextDue} · ${card.nextDueEthiopian}. ${pct} ${word}.`,
+        lang: code === "en" ? "" : code,
+      });
+    }
+    rows.push(
+      { text: card.disclaimer.en },
+      { text: card.disclaimer.am, lang: "am" },
+      { text: card.disclaimer.om, lang: "om" },
+    );
+    for (const line of rows) {
       const row = document.createElement("p");
-      row.textContent = line;
+      row.textContent = line.text;
+      if (line.lang) row.lang = line.lang;
       host.append(row);
     }
     window.print();

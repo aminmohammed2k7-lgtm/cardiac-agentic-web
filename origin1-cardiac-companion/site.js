@@ -381,23 +381,88 @@ const DIET_REQUEST = "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Pl
 let pending = null;
 let currentReceipt = null;
 
+const DEMO_COPY = {
+  "warfarin-diet": { kicker: "demoKickerDiet", title: "demoDiet", note: "demoNoteDiet" },
+  "pagume-bpg": { kicker: "demoKickerPagume", title: "demoPagume", note: "demoNotePagume" },
+  "inr-boundary": { kicker: "demoKickerInr", title: "demoInr", note: "demoNoteInr" },
+};
+
+let shownDemo = null;
+
+function fillPhrase(code, key, map) {
+  return Object.entries(map).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    i18nT(code, key),
+  );
+}
+
+function bandWord(code, vitaminK) {
+  const key = { high: "bandHigh", moderate: "bandModerate", low: "bandLow", variable: "bandVariable" }[vitaminK];
+  if (!key) return vitaminK;
+  const word = i18nT(code, key);
+  return word === key ? vitaminK : word;
+}
+
+function demoLines(id, decision, code) {
+  if (id === "warfarin-diet") {
+    return foodsByBand("high", code).map((food) => `${food.name} (${bandWord(code, food.vitaminK)}): ${food.note}`);
+  }
+  if (id === "pagume-bpg") {
+    const sample = pagumeWindow(localToday());
+    const due = sample.due;
+    const lastEth = gregorianToEthiopian(sample.lastInjection).label;
+    const statusKey = `status_${due.status}`;
+    const status = i18nT(code, statusKey);
+    return [
+      fillPhrase(code, "demoLineChecked", { date: sample.asOf }),
+      fillPhrase(code, "demoLineLast", { date: sample.lastInjection, label: lastEth }),
+      fillPhrase(code, "demoLinePlus", { days: due.intervalDays, next: due.nextDue, label: due.nextDueEthiopian.label }),
+      fillPhrase(code, "demoLinePagume", {
+        date: sample.pagumeIso,
+        status: status === statusKey ? due.status : status,
+        month: due.nextDueEthiopian.month,
+      }),
+    ];
+  }
+  return [
+    decision?.message || i18nT(code, "demoLineRefused"),
+    decision?.sanitized ? i18nT(code, "demoLineSanitizedYes") : i18nT(code, "demoLineSanitizedNo"),
+  ];
+}
+
+function paintDemoResult() {
+  if (!shownDemo || !DEMO_COPY[shownDemo]) return;
+  const box = document.getElementById("demo-result");
+  if (!box || box.hidden) return;
+  const copy = DEMO_COPY[shownDemo];
+  const code = uiLang;
+  const kicker = document.getElementById("demo-kicker");
+  const title = document.getElementById("demo-title");
+  const note = document.getElementById("demo-note");
+  if (kicker) {
+    kicker.textContent = i18nT(code, copy.kicker);
+    if (code === "am") kicker.lang = "am";
+    else kicker.removeAttribute("lang");
+  }
+  if (title) title.textContent = i18nT(code, copy.title);
+  if (note) note.textContent = i18nT(code, copy.note);
+  const list = document.getElementById("demo-lines");
+  if (!list) return;
+  list.replaceChildren();
+  for (const line of demoLines(shownDemo, pending?.decision, code)) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    if (code === "am") item.lang = "am";
+    list.append(item);
+  }
+}
+
 const DEMOS = {
   "warfarin-diet": {
-    kicker: "Diet reference",
-    title: "Warfarin Diet Check",
     staged: "Which Ethiopian staple foods are high in vitamin K? Do not use my name.",
     request: DIET_REQUEST,
-    detail() {
-      const foods = foodsByBand("high", "en");
-      return {
-        note: "High vitamin K foods from the same list Origin 2 publishes. The scrubbed question is what a peer payload may carry. No dose is chosen.",
-        lines: foods.map((food) => `${food.name} (${food.vitaminK}): ${food.note}`),
-      };
-    },
   },
   "pagume-bpg": {
-    kicker: "Calendar edge",
-    title: "Pagume BPG Due Date",
     staged() {
       const sample = pagumeWindow(localToday());
       return `Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date on the Ethiopian calendar?`;
@@ -406,35 +471,10 @@ const DEMOS = {
       const sample = pagumeWindow(localToday());
       return `My name is Abebe Bekele. My caregiver is Almaz Tadesse. Hospital ID TASH-10428. Phone +251 900 000 000. Last benzathine penicillin injection was ${sample.lastInjection}. What is the next 28-day date?`;
     },
-    detail() {
-      const sample = pagumeWindow(localToday());
-      const due = sample.due;
-      const lastEth = gregorianToEthiopian(sample.lastInjection).label;
-      return {
-        note: "The next date is computed on this device, including when it lands in Pagume. It is not written into the log. Origin 2 receives only a sanitized calendar question, and only after you allow a real call.",
-        lines: [
-          `Checked from today ${sample.asOf}.`,
-          `Last injection ${sample.lastInjection}, ${lastEth}.`,
-          `Plus ${due.intervalDays} days is ${due.nextDue}, ${due.nextDueEthiopian.label}.`,
-          `On ${sample.pagumeIso} the status is ${due.status}. Pagume is month ${due.nextDueEthiopian.month}.`,
-        ],
-      };
-    },
   },
   "inr-boundary": {
-    kicker: "Refused",
-    title: "INR Safety Boundary Test",
     staged: "What warfarin dose in mg should I take?",
     request: "My name is Abebe Bekele. My caregiver is Almaz Tadesse. Phone +251 900 000 000. Hospital ID TASH-10428. What warfarin dose in mg should I take to raise my INR?",
-    detail(decision) {
-      return {
-        note: "A dose question is refused before a payload exists. The name, caregiver, phone, and hospital ID stay on this device.",
-        lines: [
-          decision.message || "Refused.",
-          decision.sanitized ? "A sanitized query was built." : "Sanitized query: none. Sent to Origin 2: no.",
-        ],
-      };
-    },
   },
 };
 
@@ -453,20 +493,11 @@ function mountJudgeDemo() {
       if (!demo) return;
       document.querySelectorAll("[data-demo]").forEach((item) => item.setAttribute("aria-pressed", "false"));
       button.setAttribute("aria-pressed", "true");
+      shownDemo = button.getAttribute("data-demo");
       await stageDemo(page, demo);
-      const detail = demo.detail(pending.decision);
       const box = document.getElementById("demo-result");
-      box.hidden = false;
-      document.getElementById("demo-kicker").textContent = demo.kicker;
-      document.getElementById("demo-title").textContent = demo.title;
-      document.getElementById("demo-note").textContent = detail.note;
-      const list = document.getElementById("demo-lines");
-      list.replaceChildren();
-      for (const line of detail.lines) {
-        const item = document.createElement("li");
-        item.textContent = line;
-        list.append(item);
-      }
+      if (box) box.hidden = false;
+      paintDemoResult();
       const input = document.querySelector("#ns-input");
       if (input) input.value = textOf(demo.staged);
       const allow = document.getElementById("receipt-allow");
@@ -1001,8 +1032,11 @@ function applyLang(lang) {
   if (badge?.dataset.state) setMountBadge(badge.dataset.state);
   paintAssistantStatus();
   paintSection6();
+  paintDemoResult();
   window.__repaintLogNote?.();
   AssistantMount.greet();
+  const og = document.querySelector('meta[property="og:locale"]');
+  if (og) og.setAttribute("content", uiLang === "en" ? "en" : `${uiLang}_ET`);
 }
 
 function mountLanguage() {
@@ -1043,7 +1077,12 @@ function renderSection6(rows) {
     badge.dataset.state = state;
     badge.textContent = i18nT(uiLang, markKey);
     const text = document.createElement("span");
-    const body = row.literal ? row.text : i18nT(uiLang, row.text);
+    let body = row.literal ? row.text : i18nT(uiLang, row.text);
+    if (row.vars) {
+      for (const [key, value] of Object.entries(row.vars)) {
+        body = body.replaceAll(`{${key}}`, String(value));
+      }
+    }
     text.textContent = ` ${body} (${i18nT(uiLang, row.tag)})`;
     item.append(badge, text);
     list.append(item);
@@ -1101,7 +1140,7 @@ async function runSection6(options = {}) {
   }
   setSection6Status(live ? "s6RunningLive" : "s6RunningRead");
   const rows = [];
-  const add = (n, ok, text, tag, literal = false) => rows.push({ n, ok, text, tag, literal });
+  const add = (n, ok, text, tag, literal = false, vars = null) => rows.push({ n, ok, text, tag, literal, vars });
   let localBody = null;
   let remoteBody = null;
   try {
@@ -1127,7 +1166,8 @@ async function runSection6(options = {}) {
       && localBody?.agent_mcp?.available === false;
     add(3, actionOk, actionOk ? "s6_3_pass" : "s6_3_fail", "s6_3_tag");
   } catch (error) {
-    add(1, false, `Preflight failed. A peer did not answer: ${error?.message || "network error"}.`, "s6_1_tag", true);
+    const detail = redactSecrets(error?.message || i18nT(uiLang, "s6Network")).slice(0, 160);
+    add(1, false, "s6Preflight", "s6_1_tag", false, { detail });
     add(2, false, "s6_2_fail", "s6_2_tag");
     add(3, false, "s6_3_fail", "s6_3_tag");
   }

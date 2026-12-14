@@ -146,6 +146,8 @@ input, select {
   background: #fff;
   color: var(--ink);
 }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #7c2f24; box-shadow: inset 0 0 0 1px #7c2f24; }
+.site-foot a:hover, .site-foot a:focus-visible { text-decoration-thickness: 2px; }
 button {
   background: #6e2e22;
   color: #fffaf3;
