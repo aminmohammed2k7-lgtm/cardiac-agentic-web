@@ -55,16 +55,20 @@ export const CENTERS = [
   },
 ];
 
+function chosenLang(lang) {
+  return ["en", "am", "om"].includes(lang) ? lang : "en";
+}
+
 export function convertCalendar(args = {}) {
-  const lang = args.lang || "en";
+  const code = chosenLang(args.lang);
   if (args.gregorian) {
-    const eth = gregorianToEthiopian(args.gregorian);
-    return { ok: true, direction: "gregorian-to-ethiopian", gregorian: args.gregorian, ethiopian: eth, label: eth.label };
+    const eth = gregorianToEthiopian(args.gregorian, code);
+    return { ok: true, direction: "gregorian-to-ethiopian", gregorian: args.gregorian, ethiopian: eth, label: eth.label, lang: code };
   }
   if (args.ethiopian) {
     const g = ethiopianToGregorian(args.ethiopian);
-    const eth = gregorianToEthiopian(g.iso);
-    return { ok: true, direction: "ethiopian-to-gregorian", gregorian: g.iso, ethiopian: { ...eth, lang }, label: eth.label };
+    const eth = gregorianToEthiopian(g.iso, code);
+    return { ok: true, direction: "ethiopian-to-gregorian", gregorian: g.iso, ethiopian: eth, label: eth.label, lang: code };
   }
   return { ok: false, reason: "Pass gregorian as YYYY-MM-DD or ethiopian as '2 Tahsas 2019'." };
 }
@@ -72,7 +76,9 @@ export function convertCalendar(args = {}) {
 export function bpgNextDue(args = {}) {
   if (!args.lastInjection) return { ok: false, reason: "Pass lastInjection as YYYY-MM-DD." };
   try {
-    return { ok: true, ...nextBpgDue(args.lastInjection, args.asOf || args.lastInjection, args.intervalDays || 28) };
+    const code = chosenLang(args.lang);
+    const result = nextBpgDue(args.lastInjection, args.asOf || args.lastInjection, args.intervalDays || 28);
+    return { ok: true, ...result, nextDueEthiopian: gregorianToEthiopian(result.nextDue, code), lang: code };
   } catch (error) {
     return { ok: false, reason: error.message };
   }

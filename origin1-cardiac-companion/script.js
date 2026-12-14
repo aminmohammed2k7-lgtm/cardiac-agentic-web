@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Private patient workspace. State stays in this browser. The log changes only
 // after an explicit confirmation dialog.
-import { addDays, diffDays, ETHIOPIAN_MONTHS, gregorianToEthiopian, nextBpgDue, pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
+import { addDays, diffDays, gregorianToEthiopian, nextBpgDue, pagumeWindow } from "./vendor/core-tools/ethiopian-calendar.mjs";
 import { summarizeAdherence } from "./vendor/core-tools/bpg-adherence.mjs";
 import { preparePeerCall } from "./vendor/core-tools/safety-pii-guard.mjs";
 import { t as i18nT } from "./i18n.mjs";
@@ -61,12 +61,8 @@ class Page {
     this.showAllLog = false;
   }
 
-  ethiopianLabel(iso) {
-    const eth = gregorianToEthiopian(iso);
-    const lang = this.state.lang || "en";
-    const month = ETHIOPIAN_MONTHS.find((item) => item.en === eth.monthName);
-    const name = month?.[lang] || eth.monthName;
-    return `${eth.day} ${name} ${eth.year}`;
+  ethiopianLabel(iso, lang = this.state.lang || "en") {
+    return gregorianToEthiopian(iso, lang).label;
   }
 
   injectionProblem(date) {
@@ -280,7 +276,12 @@ class Page {
     set("adherence-pct", view.adherence.percent === null ? i18nT(lang, "class_insufficient") : `${view.adherence.percent}%`);
     set("adherence-class", i18nT(lang, `class_${view.adherence.classification}`));
     set("received-expected", `${view.adherence.received} / ${view.adherence.expected}`);
-    set("next-due-eth", this.ethiopianLabel(view.schedule.nextDue));
+    const ethNode = document.getElementById("next-due-eth");
+    if (ethNode) {
+      ethNode.textContent = this.ethiopianLabel(view.schedule.nextDue);
+      if (lang === "am") ethNode.lang = "am";
+      else ethNode.removeAttribute("lang");
+    }
     const flags = document.getElementById("adherence-flags");
     if (flags) {
       const late = view.adherence.lateCount || 0;
@@ -311,6 +312,7 @@ class Page {
       for (const date of visible) {
         const item = document.createElement("li");
         item.textContent = `${date} · ${this.ethiopianLabel(date)}`;
+        if (lang === "am") item.lang = "am";
         list.append(item);
       }
     }
@@ -421,8 +423,9 @@ if (typeof document !== "undefined") {
       const klass = i18nT(code, klassKey);
       const pct = card.adherencePercent === null ? i18nT(code, "class_insufficient") : `${card.adherencePercent}%`;
       const word = klass === klassKey ? card.adherenceClass : klass;
+      const eth = page.ethiopianLabel(card.nextDue, code);
       rows.push({
-        text: `${i18nT(code, "labelNext")}: ${card.nextDue} · ${card.nextDueEthiopian}. ${pct} ${word}.`,
+        text: `${i18nT(code, "labelNext")}: ${card.nextDue} · ${eth}. ${pct} ${word}.`,
         lang: code === "en" ? "" : code,
       });
     }

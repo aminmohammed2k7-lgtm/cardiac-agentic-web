@@ -20,7 +20,10 @@ export const ETHIOPIAN_MONTHS = [
   { index: 13, en: "Pagume", am: "ጳጉሜ", om: "Pagume", days: 5 },
 ];
 
-const MONTH_BY_EN = new Map(ETHIOPIAN_MONTHS.map((month) => [month.en.toLowerCase(), month]));
+const MONTH_BY_NAME = new Map();
+for (const month of ETHIOPIAN_MONTHS) {
+  for (const key of ["en", "am", "om"]) MONTH_BY_NAME.set(month[key].toLowerCase(), month);
+}
 
 // JDN of Meskerem 1, year 1 EE. Calibrated so 1 Meskerem 2017 EE is 2024-09-11 GC
 // and 1 Meskerem 2016 EE is 2023-09-12 GC (the year before a Gregorian leap year).
@@ -110,10 +113,11 @@ export function formatIsoDate(parts) {
   return `${parts.year}-${month}-${day}`;
 }
 
-export function gregorianToEthiopian(iso) {
+export function gregorianToEthiopian(iso, lang = "en") {
   const g = typeof iso === "string" ? parseIsoDate(iso) : iso;
   const eth = jdnToEthiopian(gregorianToJdn(g.year, g.month, g.day));
-  return formatEthiopian(eth);
+  const code = lang === "am" || lang === "om" || lang === "en" ? lang : "en";
+  return formatEthiopian(eth, code);
 }
 
 export function ethiopianToGregorian(eth) {
@@ -127,9 +131,9 @@ export function ethiopianToGregorian(eth) {
 
 export function normalizeEthiopian(value) {
   if (typeof value === "string") {
-    const named = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{3,4})$/.exec(value.trim());
+    const named = /^(\d{1,2})\s+(\S+)\s+(\d{3,4})$/.exec(value.trim());
     if (named) {
-      const month = MONTH_BY_EN.get(named[2].toLowerCase());
+      const month = MONTH_BY_NAME.get(named[2].toLowerCase());
       if (!month) throw new Error(`Unknown Ethiopian month "${named[2]}".`);
       return { year: Number(named[3]), month: month.index, day: Number(named[1]) };
     }

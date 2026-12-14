@@ -410,17 +410,18 @@ function demoLines(id, decision, code) {
   if (id === "pagume-bpg") {
     const sample = pagumeWindow(localToday());
     const due = sample.due;
-    const lastEth = gregorianToEthiopian(sample.lastInjection).label;
+    const lastEth = gregorianToEthiopian(sample.lastInjection, code).label;
+    const nextEth = gregorianToEthiopian(due.nextDue, code);
     const statusKey = `status_${due.status}`;
     const status = i18nT(code, statusKey);
     return [
       fillPhrase(code, "demoLineChecked", { date: sample.asOf }),
       fillPhrase(code, "demoLineLast", { date: sample.lastInjection, label: lastEth }),
-      fillPhrase(code, "demoLinePlus", { days: due.intervalDays, next: due.nextDue, label: due.nextDueEthiopian.label }),
+      fillPhrase(code, "demoLinePlus", { days: due.intervalDays, next: due.nextDue, label: nextEth.label }),
       fillPhrase(code, "demoLinePagume", {
         date: sample.pagumeIso,
         status: status === statusKey ? due.status : status,
-        month: due.nextDueEthiopian.month,
+        month: nextEth.month,
       }),
     ];
   }

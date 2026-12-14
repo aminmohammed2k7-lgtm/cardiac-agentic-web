@@ -5,6 +5,8 @@ import * as guard from "../../core-tools/ethiopian-calendar.mjs";
 
 test("Pagume converts both ways and matches the core calendar", () => {
   assert.equal(published.gregorianToEthiopian("2024-09-10").label, "5 Pagume 2016");
+  assert.equal(published.gregorianToEthiopian("2024-09-10", "am").label, "5 ጳጉሜ 2016");
+  assert.equal(published.gregorianToEthiopian("2024-09-10", "am").label, guard.gregorianToEthiopian("2024-09-10", "am").label);
   assert.equal(published.gregorianToEthiopian("2024-09-10").pagume, true);
   assert.equal(published.ethiopianToGregorian("5 Pagume 2016").iso, "2024-09-10");
   assert.throws(() => published.ethiopianToGregorian("6 Pagume 2016"), /not a real day/);

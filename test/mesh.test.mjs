@@ -21,6 +21,9 @@ test("ethiopian calendar converts both ways, including Pagume", async () => {
   assert.equal(cal.gregorianToEthiopian("2023-09-12").label, "1 Meskerem 2016");
   assert.equal(cal.gregorianToEthiopian("2026-12-11").label, "2 Tahsas 2019");
   assert.equal(cal.gregorianToEthiopian("2024-09-10").label, "5 Pagume 2016");
+  assert.equal(cal.gregorianToEthiopian("2024-09-10", "am").label, "5 ጳጉሜ 2016");
+  assert.equal(cal.gregorianToEthiopian("2024-09-10", "om").label, "5 Pagume 2016");
+  assert.equal(cal.ethiopianToGregorian("2 ታኅሣሥ 2019").iso, "2026-12-11");
   assert.equal(cal.daysInEthiopianMonth(2015, 13), 6);
   assert.equal(cal.daysInEthiopianMonth(2016, 13), 5);
   assert.equal(cal.ethiopianToGregorian("2 Tahsas 2019").iso, "2026-12-11");
